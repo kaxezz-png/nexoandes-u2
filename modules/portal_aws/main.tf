@@ -39,25 +39,38 @@ locals {
     fi
   EOT
 
-  # cloud-init ejecuta las partes en orden de nombre de archivo (01 -> 02).
-  user_data_mime = join("\n", [
-    "Content-Type: multipart/mixed; boundary=\"NEXOANDES-U3\"",
-    "MIME-Version: 1.0",
-    "",
-    "--NEXOANDES-U3",
-    "Content-Type: text/x-shellscript; charset=\"utf-8\"",
-    "MIME-Version: 1.0",
-    "Content-Disposition: attachment; filename=\"01-portal-u3.sh\"",
-    "",
-    local.portal_script,
-    "--NEXOANDES-U3",
-    "Content-Type: text/x-shellscript; charset=\"utf-8\"",
-    "MIME-Version: 1.0",
-    "Content-Disposition: attachment; filename=\"02-complemento-permisos.sh\"",
-    "",
-    local.complemento_permisos,
-    "--NEXOANDES-U3--",
-    "",
+  # Entrega por cloud-config (2.o intento). El 1.er intento con MIME multipart
+  # fallo: cloud-init no pudo procesar la parte de la plantilla
+  # ("Failed calling handler ShellScriptPartHandler ... 01-portal-u3.sh"),
+  # probablemente por los caracteres no ASCII de la plantilla (·) en una parte
+  # MIME de 8 bits. Con write_files la plantilla viaja comprimida en
+  # gzip+base64 (byte a byte, sin reinterpretar caracteres) y runcmd ejecuta
+  # primero la plantilla intacta y despues el complemento.
+  bootstrap_dir = "/var/lib/nexoandes-bootstrap"
+
+  user_data_cloud_config = join("\n", [
+    "#cloud-config",
+    yamlencode({
+      write_files = [
+        {
+          path        = "${local.bootstrap_dir}/01-portal-u3.sh"
+          owner       = "root:root"
+          permissions = "0700"
+          encoding    = "gz+b64"
+          content     = base64gzip(local.portal_script)
+        },
+        {
+          path        = "${local.bootstrap_dir}/02-complemento-permisos.sh"
+          owner       = "root:root"
+          permissions = "0700"
+          content     = local.complemento_permisos
+        },
+      ]
+      runcmd = [
+        ["bash", "${local.bootstrap_dir}/01-portal-u3.sh"],
+        ["bash", "${local.bootstrap_dir}/02-complemento-permisos.sh"],
+      ]
+    }),
   ])
 
   tags_u2 = merge(var.tags, { fase = "U2" })
@@ -297,9 +310,10 @@ resource "aws_launch_template" "portal" {
   update_default_version = true
 
   # Plantilla autocontenida > 16 KiB: el README del Portal U3 exige base64gzip.
-  # Se entrega como MIME multipart de cloud-init: parte 1 = plantilla docente
-  # SIN MODIFICAR; parte 2 = complemento de permisos (ver local.complemento_permisos).
-  user_data = base64gzip(local.user_data_mime)
+  # Se entrega como cloud-config: write_files con la plantilla docente SIN
+  # MODIFICAR (gzip+base64) y el complemento de permisos; runcmd los ejecuta
+  # en ese orden (ver locals).
+  user_data = base64gzip(local.user_data_cloud_config)
 
   # Perfil autorizado de Learner Lab (S3 de coordinacion y consultas Describe).
   iam_instance_profile {
