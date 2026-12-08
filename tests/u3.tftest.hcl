@@ -20,10 +20,6 @@ mock_provider "aws" {
     values = { id = "ami-0123456789abcdef0" }
   }
   override_data {
-    target = module.coordinacion_u3.data.aws_iam_policy_document.solo_tls
-    values = { json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}" }
-  }
-  override_data {
     target = module.monitoreo_u3.data.aws_iam_policy_document.eventos_logs
     values = { json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}" }
   }
