@@ -6,7 +6,7 @@ app_version = "v3" # Portal U3, paquete docente 0.1.1
 aws_ami_id  = ""   # vacio = ultima Ubuntu 24.04; fijarla despues del primer despliegue
 
 # Etapa 1: false (bucket listo, ASG en 0). Cargar el token y pasar a true (etapa 2).
-portal_enabled = false
+portal_enabled = true
 
 # ---- Capacidad (limite del curso: 6 EC2 por cuenta, sumando regiones) ----
 aws_instance_type    = "t3.micro" # 2 vCPU
