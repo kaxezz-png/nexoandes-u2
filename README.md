@@ -55,7 +55,7 @@ flowchart LR
 │   └── user_data_u2.sh.tpl     # artefacto U2 (Azure heredado, v1)
 ├── modules/
 │   ├── portal_aws/         # red, ALB y TG heredados + Launch Template y ASG U3
-│   ├── coordinacion_u3/    # bucket S3 privado de coordinación
+│   ├── coordinacion_u3/    # bucket S3 privado de coordinación (stack de CloudFormation)
 │   ├── monitoreo_u3/       # políticas, alarmas, EventBridge y panel
 │   └── portal_azure/       # definición heredada U2 (azure_enabled = false)
 ├── tests/u3.tftest.hcl     # pruebas IaC con providers simulados
@@ -86,6 +86,7 @@ No se renombraron recursos heredados solo por cambiar de fase.
 - **Despliegue en dos etapas.** En la etapa 1 (`portal_enabled = false`) se crean la red, el ALB, el bucket, las alarmas y el ASG en 0. Luego se carga el token. En la etapa 2 (`portal_enabled = true`) se habilita la capacidad. Así no se lanzan instancias con el Portal sin preparar.
 - **Capacidad administrada.** `desired_capacity` está en `ignore_changes`: la administra el controlador, y Terraform no la deshace.
 - **Salida del bootstrap.** Por subredes públicas, IGW e IP pública, sin NAT y sin costo extra. Las EC2 solo aceptan entrada desde el SG del ALB.
+- **Bucket de coordinación mediante CloudFormation.** La SCP del Learner Lab deniega `s3:GetBucketObjectLockConfiguration`, que el recurso `aws_s3_bucket` consulta en cada lectura. El primer apply falló por eso. El bucket se declara en Terraform como `aws_cloudformation_stack` (cifrado SSE-S3, bloqueo público, propietario forzado y política solo TLS), y sigue desplegándose por el pipeline.
 - **State.** Se usa el mismo backend S3 de la U2 (`nexoandes-u2/terraform.tfstate`), con bloqueo nativo y fuera de Git.
 - **Token del operador.** Vive solo en `s3://na-u3-c50-a007-coord-7391/na-u3-c50-a007/control/operator.json` y se carga desde el PC del alumno. Nunca entra en Git, en Terraform, en el ZIP ni en las evidencias.
 
@@ -120,7 +121,7 @@ Después: `scripts/exportar_ensayo_u3.sh` y `scripts/resumir_http_u3.sh`.
 ## 7. Limpieza
 
 1. Descargar los registros del Portal (`exportar_ensayo_u3.sh`) y revisar que no contengan secretos.
-2. Ejecutar el pipeline con `destroy`. El bucket de coordinación tiene `force_destroy` y se elimina con su contenido, incluido el token.
+2. Ejecutar el pipeline con `destroy`. Antes del apply, el pipeline vacía el bucket de coordinación (incluido el token), porque CloudFormation no elimina buckets con objetos.
 3. Comprobar con `scripts/inventario_u3.sh` que no quedan EC2 ni ASG en us-east-1 ni en us-west-2.
 4. El bucket del state de Terraform **no** se elimina.
 

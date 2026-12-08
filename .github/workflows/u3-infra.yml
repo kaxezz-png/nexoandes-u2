@@ -140,6 +140,16 @@ jobs:
             -backend-config="key=${TF_STATE_KEY}" \
             -backend-config="region=${AWS_REGION}" \
             -backend-config="use_lockfile=true"
+      - name: Vaciar el bucket de coordinacion (solo destroy)
+        if: inputs.operacion == 'destroy'
+        run: |
+          # CloudFormation no elimina un bucket con objetos. Los registros del
+          # Portal deben haberse exportado antes (scripts/exportar_ensayo_u3.sh).
+          B="$(terraform output -raw aws_coord_bucket 2>/dev/null || true)"
+          if [ -n "$B" ] && aws s3api head-bucket --bucket "$B" 2>/dev/null; then
+            aws s3 rm "s3://$B" --recursive --only-show-errors
+            echo "Bucket $B vaciado (incluye el token del operador)."
+          fi
       - name: Apply del plan autorizado
         run: |
           echo "Inicio apply (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)" | tee -a "$GITHUB_STEP_SUMMARY"

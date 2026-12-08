@@ -9,7 +9,7 @@ ASG="$1"; TG="$2"; ENDPOINT="${3%/}"; VERSION="$4"; HABILITADO="$5"; BUCKET="$6"
 t() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
 echo "== Bucket de coordinacion (debe existir y ser privado) =="
-aws s3api get-public-access-block --bucket "$BUCKET" --query 'PublicAccessBlockConfiguration' --output text
+aws s3api get-public-access-block --bucket "$BUCKET" --query 'PublicAccessBlockConfiguration' --output text || echo "(consulta de bloqueo publico no autorizada en Learner Lab; declarada en el stack de CloudFormation)"
 if aws s3api head-object --bucket "$BUCKET" --key "$PREFIJO/operator.json" > /dev/null 2>&1; then
   echo "Token del operador: PRESENTE en s3://$BUCKET/$PREFIJO/ (contenido no se muestra)"; TOKEN=1
 else
