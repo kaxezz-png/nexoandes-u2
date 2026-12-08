@@ -15,6 +15,51 @@ locals {
   }
   ami_id = var.ami_id != "" ? var.ami_id : data.aws_ami.ubuntu[0].id
 
+  # ---- user_data: plantilla docente intacta + complemento documentado ----
+  # Hallazgo del despliegue (08-12-2026): la plantilla 0.1.1 fija `umask 027`
+  # y crea el venv como root:root 0750, pero el servicio corre como el usuario
+  # `nexoandes`. systemd no puede ejecutar /opt/nexoandes/venv/bin/python
+  # (status=203/EXEC, Permission denied) y el Portal nunca escucha en :80.
+  # El complemento solo da lectura/recorrido al grupo nexoandes sobre el venv
+  # y reinicia el servicio. No toca la plantilla, la configuracion ni el token.
+  portal_script = templatefile(var.portal_template_path, {
+    portal_config_b64 = base64encode(jsonencode(local.portal_config))
+  })
+
+  complemento_permisos = <<-EOT
+    #!/bin/bash
+    # Complemento U3 de NexoAndes: permisos del venv del Portal (ver modules/portal_aws/main.tf).
+    set -euo pipefail
+    if [ -d /opt/nexoandes/venv ]; then
+      chgrp -R nexoandes /opt/nexoandes/venv
+      chmod -R g+rX /opt/nexoandes/venv
+      systemctl reset-failed nexoandes-u3.service || true
+      systemctl restart nexoandes-u3.service
+      echo "Complemento U3: permisos del venv corregidos y servicio reiniciado."
+    fi
+  EOT
+
+  # cloud-init ejecuta las partes en orden de nombre de archivo (01 -> 02).
+  user_data_mime = join("\n", [
+    "Content-Type: multipart/mixed; boundary=\"NEXOANDES-U3\"",
+    "MIME-Version: 1.0",
+    "",
+    "--NEXOANDES-U3",
+    "Content-Type: text/x-shellscript; charset=\"utf-8\"",
+    "MIME-Version: 1.0",
+    "Content-Disposition: attachment; filename=\"01-portal-u3.sh\"",
+    "",
+    local.portal_script,
+    "--NEXOANDES-U3",
+    "Content-Type: text/x-shellscript; charset=\"utf-8\"",
+    "MIME-Version: 1.0",
+    "Content-Disposition: attachment; filename=\"02-complemento-permisos.sh\"",
+    "",
+    local.complemento_permisos,
+    "--NEXOANDES-U3--",
+    "",
+  ])
+
   tags_u2 = merge(var.tags, { fase = "U2" })
   tags_u3 = merge(var.tags, { fase = "U3" })
 
@@ -252,9 +297,9 @@ resource "aws_launch_template" "portal" {
   update_default_version = true
 
   # Plantilla autocontenida > 16 KiB: el README del Portal U3 exige base64gzip.
-  user_data = base64gzip(templatefile(var.portal_template_path, {
-    portal_config_b64 = base64encode(jsonencode(local.portal_config))
-  }))
+  # Se entrega como MIME multipart de cloud-init: parte 1 = plantilla docente
+  # SIN MODIFICAR; parte 2 = complemento de permisos (ver local.complemento_permisos).
+  user_data = base64gzip(local.user_data_mime)
 
   # Perfil autorizado de Learner Lab (S3 de coordinacion y consultas Describe).
   iam_instance_profile {
