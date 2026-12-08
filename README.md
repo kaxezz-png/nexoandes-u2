@@ -1,111 +1,139 @@
-# NexoAndes U2 · Portal Operacional en AWS y Azure
+# NexoAndes · Portal Operacional (U2 → U3)
 
-Evaluación Sumativa U2 · Automatización de Infraestructura con IaC (IC106TICL)
+Evaluación Sumativa U3 · Automatización de Infraestructura con IaC (IC106TICL)
 Alumno: a007 · Curso: c50 (por confirmar) · X = 7 · Docente: Emanuel Ypsent López Adaro
 
-Infraestructura reproducible con Terraform que despliega el Portal Operacional en **AWS** (ALB + grupo EC2) y en **Azure** (VM Linux), y que en AWS ejecuta una **actualización inmutable v1 → v2** y una **recuperación** mediante Instance Refresh, todo desde un pipeline de GitHub Actions.
+La **U3** extiende la base reproducible de la U2. En AWS agrega monitoreo con panel, una política de autoescalamiento por CPU y la **remediación automática** de instancias que fallan, mediante la salud ELB del ASG. Todo se despliega con Terraform desde el pipeline de GitHub Actions. Azure conserva la definición heredada de la U2 y en esta unidad no se vuelve a desplegar.
 
-## 1. Estructura
+## 1. Diagrama de implementación
+
+```mermaid
+flowchart LR
+  subgraph PC["PC del alumno (observador independiente)"]
+    OBS["observar_http_u3.sh<br/>/api/check cada 2 s"]
+    OBA["observar_asg_u3.sh<br/>APIs AWS cada 15 s"]
+    RUN["Runner autoalojado<br/>pipeline u3-infra"]
+    TOK["operator.json<br/>(carga manual, fuera de Git)"]
+  end
+  subgraph AWS["AWS us-east-1 · VPC 10.7.0.0/16"]
+    ALB["ALB na-u2-…-alb<br/>HTTP 80, solo orígenes autorizados"]
+    TG["Target group na-u2-…-tg<br/>salud /health 10 s × 2"]
+    subgraph ASG["ASG na-u3-c50-a007-asg · min 2 / ini 2 / máx 3 · salud ELB"]
+      EC2A["EC2 subred A 10.7.10.0/24"]
+      EC2B["EC2 subred B 10.7.20.0/24"]
+    end
+    LT["Launch Template na-u3-…-lt<br/>Ubuntu 24.04 · Portal U3 · LabInstanceProfile"]
+    CW["CloudWatch<br/>CPU 60 s · alarmas · panel"]
+    POL["Políticas por pasos<br/>+1 / −1"]
+    EVB["EventBridge → Logs<br/>eventos del ASG"]
+    S3C["S3 na-u3-…-coord-7391<br/>token · bloqueo · eventos"]
+    IGW["IGW (salida del bootstrap<br/>apt · PyPI · APIs AWS)"]
+  end
+  OBS -- HTTP --> ALB --> TG --> EC2A & EC2B
+  EC2A & EC2B -- métricas CPU --> CW
+  TG -- HealthyHostCount --> CW
+  CW -- alarma cpu-alta/baja --> POL -- ajusta deseada --> ASG
+  TG -- salud ELB --> ASG -- reemplaza no saludables --> LT
+  ASG --> EVB --> CW
+  EC2A & EC2B -- perfil de instancia: S3 y Describe --> S3C
+  EC2A & EC2B --> IGW
+  TOK -- aws s3 cp --> S3C
+  OBA -- consultas API --> ASG & TG & CW
+  RUN -- plan / gate / apply --> AWS
+```
+
+## 2. Estructura
 
 ```text
 .
-├── main.tf               # orquestación: compone los módulos AWS y Azure
-├── versions.tf           # Terraform >= 1.10, providers aws ~> 5.80 y azurerm ~> 4.14, backend S3
-├── providers.tf          # un provider por nube, sin alias; credenciales por entorno
-├── variables.tf          # parámetros comunes (X, curso, build, versión) y específicos
-├── outputs.tf            # salidas por contexto: identidad, aws, azure
-├── u2.auto.tfvars        # identidad U2 y versión del Portal (versionado, sin secretos)
+├── main.tf / variables.tf / outputs.tf / providers.tf / versions.tf
+├── u2.auto.tfvars          # identidad heredada (X, curso, regiones)
+├── u3.auto.tfvars          # parámetros U3: capacidad, umbrales, límites del generador, etapas
 ├── templates/
-│   ├── user_data_u2.sh.tpl        # artefacto docente (sin modificar, LF)
-│   └── README_ESTUDIANTE_U2.md    # guía docente del artefacto
+│   ├── user_data_u3.sh.tpl     # artefacto docente U3 0.1.1 (sin modificar, LF)
+│   ├── README_PORTAL_U3.md     # guía docente del Portal U3
+│   └── user_data_u2.sh.tpl     # artefacto U2 (Azure heredado, v1)
 ├── modules/
-│   ├── portal_aws/       # VPC, subredes A/B, IGW, SG, ALB, Launch Template, ASG
-│   └── portal_azure/     # RG, VNet, subred, NSG, IP pública, NIC, VM Linux
-├── scripts/
-│   ├── observar_http.sh       # muestra /api/check cada 2 s, timeout 5 s, sin reintentos
-│   ├── observar_capacidad.sh  # grupos EC2 y destinos cada 20 s
-│   ├── analizar_ventana.sh    # apoyo: cobertura, brechas y fallos de la ventana
-│   └── esperar_refresh.sh     # pipeline: comprueba la estabilización en el proveedor
-├── docs/plan_cambio.md   # plan previo del cambio y de la recuperación (E04)
-├── evidencias/           # registros de observación (revisados, sin secretos)
-└── .github/workflows/u2-infra.yml
+│   ├── portal_aws/         # red, ALB y TG heredados + Launch Template y ASG U3
+│   ├── coordinacion_u3/    # bucket S3 privado de coordinación
+│   ├── monitoreo_u3/       # políticas, alarmas, EventBridge y panel
+│   └── portal_azure/       # definición heredada U2 (azure_enabled = false)
+├── tests/u3.tftest.hcl     # pruebas IaC con providers simulados
+├── scripts/                # observadores U3 (y los heredados de U2)
+├── docs/plan_u3.md         # E01 matriz de señales y E02 plan previo de ensayos
+└── .github/workflows/u3-infra.yml
 ```
 
-## 2. Convención U2 aplicada (X = 7)
+## 3. Recursos heredados y nuevos
 
-| Elemento | AWS | Azure |
-|---|---|---|
-| Red | VPC `10.7.0.0/16` | VNet `172.20.7.0/24` |
-| Subredes | A `10.7.10.0/24`, B `10.7.20.0/24` (zonas distintas) | `172.20.7.0/26` |
-| Entrada | ALB HTTP 80 → target group → grupo EC2 | IP pública → NIC → VM |
-| Cómputo | Launch Template + ASG, capacidad fija 2 | VM `Standard_B1s`, Ubuntu 22.04 |
-| Portal | v1 → v2 → v1 (recuperación) | v1 |
-| Nombres | `na-u2-c50-a007-*` | `na-u2-c50-a007-az-*` |
+| Recurso | Nombre | Fase (tag) | Cambio en U3 |
+|---|---|---|---|
+| VPC, subredes A/B, IGW, rutas, SG del ALB y de EC2 | `na-u2-c50-a007-*` | U2 | Sin cambios. Se agregó el SG por defecto sin reglas |
+| ALB, listener | `na-u2-c50-a007-alb` | U2 | `drop_invalid_header_fields`; orígenes limitados (ya no `0.0.0.0/0`) |
+| Target group | `na-u2-c50-a007-tg` | U2 | Salud en `/health` (antes `/api/check`), exigida por el Portal U3 |
+| Launch Template | `na-u3-c50-a007-lt` | U3 | Nuevo: Ubuntu 24.04, Portal U3, `LabInstanceProfile`, monitoreo detallado |
+| ASG | `na-u3-c50-a007-asg` | U3 | Nuevo, con **nombre estable** (reemplaza el blue-green de la U2) |
+| Políticas, alarmas, panel, EventBridge, bucket | `na-u3-c50-a007-*` | U3 | Nuevos |
+| Azure (RG, VNet, VM) | `na-u2-c50-a007-az-*` | U2 | Definición conservada; no se despliega (`azure_enabled = false`) |
 
-Tags en todos los recursos que los admiten: `proyecto=NexoAndes`, `fase=U2`, `alumno=a007`, `curso=c50`, `proveedor=aws|azure`. En AWS se aplican con `default_tags`; las instancias reciben además `portal_version` y `build_ref`.
+No se renombraron recursos heredados solo por cambiar de fase.
 
-## 3. Decisiones técnicas
+## 4. Decisiones técnicas
 
-- **Orquestación:** un root module con dos módulos hijos, uno por proveedor. Los parámetros comunes (identidad, build, versión) se resuelven una vez en `locals`; los específicos viven en cada módulo.
-- **Contextos y credenciales:** el pipeline de GitHub Actions corre en un **runner autoalojado** (el PC del alumno). AWS usa el perfil local con las credenciales temporales del Learner Lab y Azure la sesión de Azure CLI (`az login`) del alumno. Motivo: el tenant de Azure del instituto no permite registrar service principals (`Insufficient privileges`), por lo que no es posible autenticar un runner alojado por GitHub. No hay credenciales de nube en GitHub ni en el código.
-- **State:** un único state remoto en S3 con bloqueo nativo (`use_lockfile`), fuera de Git. Se comparte porque las dos nubes se despliegan y verifican juntas desde el mismo pipeline. Si un apply de una nube fallara, el state conserva lo que sí se creó.
-- **build_ref:** el pipeline entrega los 12 primeros caracteres del SHA del commit. En Azure, `custom_data` se ignora después de crear la VM (`ignore_changes`), porque la VM se mantiene en v1 y un commit nuevo no debe reemplazarla.
-- **Health check del ALB:** `/api/check`, que responde 200 solo si la comprobación funcional pasa (metadata real e identificación del recurso). `/health` solo prueba que el proceso está vivo.
-- **Actualización:** blue-green por grupo EC2 con `create_before_destroy`: cada versión del Launch Template crea un grupo nuevo en el mismo target group; Terraform espera 2 destinos sanos y luego destruye el grupo anterior. Se descartó Instance Refresh porque la política del Learner Lab niega `autoscaling:StartInstanceRefresh`. Detalle en `docs/plan_cambio.md`.
-- **Seguridad:** sin SSH en ninguna nube; IMDSv2 obligatorio en AWS; las EC2 solo aceptan tráfico desde el SG del ALB. Azure exige una clave pública administrativa, que se entrega como secreto; la clave privada nunca sale del PC del alumno.
+- **Escalamiento por pasos sobre la CPU promedio del ASG.** El generador del paquete produce CPU en una sola instancia, y el promedio del grupo se diluye: 70 % en 1 de 2 instancias da ≈ 36 %. Por eso el umbral es 25 %. Target tracking se descartó porque reduce recién después de 15 minutos. El detalle está en `docs/plan_u3.md`.
+- **Monitoreo detallado (60 s).** Con monitoreo básico (300 s), la carga máxima de 300 s no alcanza para que la alarma evalúe 2 datos.
+- **Remediación por salud ELB.** El ASG usa `health_check_type = "ELB"` con 300 s de gracia, que cubren el bootstrap con apt y pip. El Portal no repara nada. La política de mantenimiento (100 % mínimo, 150 % máximo) lanza la sustituta antes de terminar la afectada.
+- **Despliegue en dos etapas.** En la etapa 1 (`portal_enabled = false`) se crean la red, el ALB, el bucket, las alarmas y el ASG en 0. Luego se carga el token. En la etapa 2 (`portal_enabled = true`) se habilita la capacidad. Así no se lanzan instancias con el Portal sin preparar.
+- **Capacidad administrada.** `desired_capacity` está en `ignore_changes`: la administra el controlador, y Terraform no la deshace.
+- **Salida del bootstrap.** Por subredes públicas, IGW e IP pública, sin NAT y sin costo extra. Las EC2 solo aceptan entrada desde el SG del ALB.
+- **State.** Se usa el mismo backend S3 de la U2 (`nexoandes-u2/terraform.tfstate`), con bloqueo nativo y fuera de Git.
+- **Token del operador.** Vive solo en `s3://na-u3-c50-a007-coord-7391/na-u3-c50-a007/control/operator.json` y se carga desde el PC del alumno. Nunca entra en Git, en Terraform, en el ZIP ni en las evidencias.
 
-## 4. Preparación (una vez)
+## 5. Preparación (una vez)
 
-1. Bucket S3 para el state, con versionado y sin acceso público: `na-u2-c50-a007-tfstate-7391`.
-2. Clave SSH que exige Azure: `ssh-keygen -t ed25519 -f ~/.ssh/nexoandes_u2` (solo se usa la `.pub`; la privada no sale del PC).
-3. En GitHub → *Settings → Secrets and variables → Actions → Variables*: `ARM_SUBSCRIPTION_ID` y `TF_STATE_BUCKET` (no son secretos).
-4. En *Settings → Environments*: `u2-aprobacion` con *Required reviewers*. Es el gate de autorización del plan.
-5. En *Settings → Actions → Runners*: registrar el runner autoalojado de Windows y ejecutarlo con `run.cmd` en la sesión del alumno.
-6. Antes de cada sesión: credenciales nuevas del Learner Lab en `~/.aws/credentials` y `az login` vigente.
+1. Requisitos de la U2: bucket del state, runner autoalojado y environment `u2-aprobacion` con revisor.
+2. Herramientas en el PC del runner: `terraform`, `aws`, `tflint` y `checkov`.
+3. En GitHub, en *Settings → Secrets and variables → Actions → Variables*, se agrega `ALLOWED_HTTP_CIDRS` con la IP pública del alumno, por ejemplo `["190.20.30.40/32"]`.
+4. Antes de cada sesión: credenciales nuevas del Learner Lab en `~/.aws/credentials`.
 
-## 5. Ejecución
+## 6. Ejecución
 
 | Paso | Cambio en el repo | Pipeline | Evidencia |
 |---|---|---|---|
-| Despliegue v1 | `app_version = "v1"` | `apply` | E03 |
-| Plan posterior | ninguno | `plan` → "No changes" | E03 |
-| Actualización | PR con `app_version = "v2"` | `apply` + observación | E05, E06 |
-| Recuperación | PR con `app_version = "v1"` | `apply` + observación | E07 |
-| Plan posterior | ninguno | `plan` → "No changes" | E07 |
-| Limpieza | ninguno | `destroy` | E08 |
+| Etapa 1: apoyos | `portal_enabled = false` | `apply` | E03 |
+| Token | Ninguno: `aws s3 cp` desde el PC | — | E03 (sin contenido) |
+| Etapa 2: capacidad | PR con `portal_enabled = true` | `apply` | E03, E04 |
+| Ensayo de demanda | Ninguno (botones del Portal) | — | E05 |
+| Ensayo de falla | Ninguno (botones del Portal) | — | E06 |
+| Plan posterior | Ninguno | `plan` | E07 |
+| Limpieza | Ninguno | `destroy` | E08 |
 
-Durante la actualización y la recuperación, en dos terminales (Git Bash):
-
-```bash
-scripts/observar_http.sh http://<DNS-del-ALB> evidencias/http_v1_a_v2.csv
-scripts/observar_capacidad.sh <ARN-target-group> evidencias/capacidad_v1_a_v2
-```
-
-Arráncalos 60 s antes de aprobar el apply y detenlos 120 s después de que el job de verificación confirme la estabilización. Luego:
+Durante cada ensayo, en dos ventanas de Git Bash:
 
 ```bash
-scripts/analizar_ventana.sh evidencias/http_v1_a_v2.csv <inicio_utc> <estabilizacion_utc> v2 v1,v2 a007 c50
+scripts/observar_http_u3.sh http://<DNS-del-ALB> evidencias/<id>/http.csv
+scripts/observar_asg_u3.sh na-u3-c50-a007-asg <ARN-del-TG> evidencias/<id>/asg
 ```
 
-## 6. Verificación manual de un Portal
+Después: `scripts/exportar_ensayo_u3.sh` y `scripts/resumir_http_u3.sh`.
 
-```bash
-ENDPOINT="http://<endpoint-real>"
-curl -sS --max-time 5 -w '\nHTTP %{http_code}\n' "$ENDPOINT/api/check"
-```
+## 7. Limpieza
 
-En PowerShell usa `curl.exe`. Contrasta siempre tres fuentes: outputs de Terraform, consulta al proveedor y respuesta HTTP.
+1. Descargar los registros del Portal (`exportar_ensayo_u3.sh`) y revisar que no contengan secretos.
+2. Ejecutar el pipeline con `destroy`. El bucket de coordinación tiene `force_destroy` y se elimina con su contenido, incluido el token.
+3. Comprobar con `scripts/inventario_u3.sh` que no quedan EC2 ni ASG en us-east-1 ni en us-west-2.
+4. El bucket del state de Terraform **no** se elimina.
 
-## 7. Uso de IA
+## 8. Uso de IA
 
 Se utilizó Claude (Anthropic) para orientar la estructura del código Terraform, del pipeline y de los scripts de observación, y para redactar borradores de documentación. Todas las ejecuciones, evidencias y decisiones fueron realizadas y revisadas por el alumno. *(Ajusta este texto a lo que realmente usaste.)*
 
-## 8. Referencias
+## 9. Referencias
 
-- AWS. *Instance refresh*. https://docs.aws.amazon.com/autoscaling/ec2/userguide/instance-refresh-overview.html
-- AWS. *User data*. https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/user-data.html
-- AWS. *IMDSv2*. https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html
-- Microsoft. *Azure Instance Metadata Service*. https://learn.microsoft.com/azure/virtual-machines/instance-metadata-service
-- HashiCorp. *aws_autoscaling_group*. https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/autoscaling_group
-- HashiCorp. *azurerm_linux_virtual_machine*. https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/linux_virtual_machine
-- HashiCorp. *S3 backend*. https://developer.hashicorp.com/terraform/language/backend/s3
+- Amazon Web Services. (s. f.). *About the health checks for your Auto Scaling group*. https://docs.aws.amazon.com/autoscaling/ec2/userguide/health-checks-overview.html
+- Amazon Web Services. (s. f.). *Instance maintenance policy*. https://docs.aws.amazon.com/autoscaling/ec2/userguide/instance-maintenance-policy-overview-and-considerations.html
+- Amazon Web Services. (s. f.). *Step and simple scaling policies for Amazon EC2 Auto Scaling*. https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-simple-step.html
+- Amazon Web Services. (s. f.). *Target tracking scaling policies for Amazon EC2 Auto Scaling*. https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html
+- AWS Academy. (2025). *AWS Academy Learner Lab: Student guide* [Guía del curso, actualizada el 24 de junio de 2025].
+- HashiCorp. (s. f.). *Manage AWS Auto Scaling Groups*. https://developer.hashicorp.com/terraform/tutorials/aws/aws-asg
+- HashiCorp. (s. f.). *base64gzip function*. https://developer.hashicorp.com/terraform/language/functions/base64gzip

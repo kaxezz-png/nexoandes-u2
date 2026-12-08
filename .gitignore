@@ -13,9 +13,10 @@ override.tf.json
 *_override.tf.json
 outputs.json
 
-# Variables locales con datos privados (u2.auto.tfvars SI se versiona)
+# Variables locales con datos privados (u2/u3.auto.tfvars SI se versionan)
 *.tfvars
 !u2.auto.tfvars
+!u3.auto.tfvars
 secret*.tfvars
 
 # Credenciales y claves
@@ -30,3 +31,9 @@ credentials*
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Token del Portal U3: NUNCA en Git, ZIP ni evidencias
+operator.json
+*token*
+# Registros crudos del Portal antes de revisarlos
+evidencias/crudo/

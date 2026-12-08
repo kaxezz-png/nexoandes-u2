@@ -62,6 +62,7 @@ resource "azurerm_public_ip" "portal" {
 }
 
 resource "azurerm_network_interface" "portal" {
+  #checkov:skip=CKV_AZURE_119:Heredado U2: IP publica requerida para exponer el Portal v1 sin balanceador en Azure.
   name                = "${var.name_prefix}-az-nic"
   location            = azurerm_resource_group.this.location
   resource_group_name = azurerm_resource_group.this.name
@@ -76,6 +77,8 @@ resource "azurerm_network_interface" "portal" {
 }
 
 resource "azurerm_linux_virtual_machine" "portal" {
+  #checkov:skip=CKV_AZURE_178:Heredado U2: autenticacion solo por clave publica (password deshabilitado); sin SSH abierto en el NSG.
+  #checkov:skip=CKV_AZURE_50:Heredado U2: la VM no instala extensiones; falso positivo por allow_extension_operations.
   name                            = "${var.name_prefix}-az-vm"
   location                        = azurerm_resource_group.this.location
   resource_group_name             = azurerm_resource_group.this.name
