@@ -1,14 +1,16 @@
-# Pipeline de infraestructura U2 (AWS + Azure).
+# Pipeline de infraestructura NexoAndes (heredado de U2, extendido en U3).
 # controles -> plan -> autorizacion (environment con revisor) -> apply -> verificacion
 #
 # Se ejecuta en un RUNNER AUTOALOJADO (el PC del alumno, Windows + Git Bash):
 # el tenant Azure del instituto no permite crear service principals, asi que
-# el pipeline usa la sesion `az login` del alumno y el perfil AWS local del
-# Learner Lab. No hay credenciales de nube guardadas en GitHub.
-# Solo se dispara a mano (workflow_dispatch): nadie sin permiso de escritura
-# puede ejecutarlo en el runner.
+# el pipeline usa el perfil AWS local del Learner Lab y, solo si Azure esta
+# habilitado, la sesion `az login`. No hay credenciales de nube en GitHub.
+# Solo se dispara a mano (workflow_dispatch).
+#
+# U3: durante los ensayos de demanda y falla NO se ejecuta este pipeline: la
+# respuesta la ejecutan las politicas del ASG y su salud ELB.
 
-name: u2-infra
+name: u3-infra
 
 on:
   workflow_dispatch:
@@ -23,7 +25,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: u2-infra # un solo pipeline a la vez sobre el mismo state
+  group: nexoandes-infra # un solo pipeline a la vez sobre el mismo state
   cancel-in-progress: false
 
 defaults:
@@ -37,6 +39,10 @@ env:
   AWS_DEFAULT_REGION: us-east-1
   ARM_SUBSCRIPTION_ID: ${{ vars.ARM_SUBSCRIPTION_ID }}
   TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+  # Origenes autorizados del ALB, ej: ["190.20.30.40/32"] (variable de GitHub, no secreta)
+  TF_VAR_allowed_http_cidrs: ${{ vars.ALLOWED_HTTP_CIDRS }}
+  # Mismo state que U2: continuidad de la base (los recursos heredados conservan su direccion).
+  TF_STATE_KEY: nexoandes-u2/terraform.tfstate
 
 jobs:
   controles:
@@ -48,25 +54,36 @@ jobs:
         run: |
           terraform version
           aws --version
-          az version --query '"azure-cli"' -o tsv
+          tflint --version
+          checkov --version
           echo "AWS: $(aws sts get-caller-identity --query Arn --output text | sed 's/[0-9]\{12\}/************/')"
-          echo "Azure: $(az account show --query name -o tsv)"
       - name: Formato
         run: terraform fmt -check -recursive
       - name: Validacion
         run: |
-          terraform init -backend=false
+          terraform init -backend=false -input=false > /dev/null
           terraform validate
+      - name: Pruebas IaC (terraform test con providers simulados)
+        run: terraform test -no-color
+      - name: Lint / calidad (tflint)
+        run: tflint --recursive --format compact
+      - name: Analisis de seguridad (checkov)
+        run: checkov -d . --framework terraform --quiet --compact --skip-download
       - name: Sin secretos ni state en el repositorio
         run: |
-          if git ls-files | grep -E '\.tfstate|\.tfplan|\.pem$|\.key$|(^|/)\.env$'; then
+          if git ls-files | grep -E '\.tfstate|\.tfplan|\.pem$|\.key$|(^|/)\.env$|operator\.json'; then
             echo "ERROR: hay archivos prohibidos versionados"; exit 1
           fi
-      - name: Plantilla con saltos de linea LF
-        run: |
-          if grep -q $'\r' templates/user_data_u2.sh.tpl; then
-            echo "ERROR: la plantilla tiene CRLF"; exit 1
+          if git grep -nE 'AKIA[0-9A-Z]{16}|aws_secret_access_key *=|aws_session_token *=' -- . ':!*.md'; then
+            echo "ERROR: posible credencial en el codigo"; exit 1
           fi
+          echo "Sin archivos ni credenciales prohibidos."
+      - name: Plantillas con saltos de linea LF
+        run: |
+          for f in templates/*.tpl; do
+            if grep -q $'\r' "$f"; then echo "ERROR: $f tiene CRLF"; exit 1; fi
+          done
+          echo "SHA-256 artefacto U3: $(sha256sum templates/user_data_u3.sh.tpl | cut -d' ' -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
 
   plan:
     name: 2. Plan
@@ -76,15 +93,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Init con backend remoto
         run: |
-          terraform init -reconfigure \
+          terraform init -reconfigure -input=false \
             -backend-config="bucket=${TF_STATE_BUCKET}" \
-            -backend-config="key=nexoandes-u2/terraform.tfstate" \
+            -backend-config="key=${TF_STATE_KEY}" \
             -backend-config="region=${AWS_REGION}" \
             -backend-config="use_lockfile=true"
       - name: Plan
         run: |
           export TF_VAR_build_ref="${GITHUB_SHA::12}"
-          export TF_VAR_azure_admin_ssh_public_key="$(cat ~/.ssh/nexoandes_u2.pub)"
+          if [ -f ~/.ssh/nexoandes_u2.pub ]; then export TF_VAR_azure_admin_ssh_public_key="$(cat ~/.ssh/nexoandes_u2.pub)"; fi
           MODO=""
           [ "${{ inputs.operacion }}" = "destroy" ] && MODO="-destroy"
           terraform plan $MODO -out=tfplan -no-color | tee plan.txt
@@ -108,8 +125,8 @@ jobs:
     if: inputs.operacion != 'plan'
     needs: plan
     runs-on: [self-hosted, Windows]
-    # El environment "u2-aprobacion" tiene "Required reviewers".
-    # El job queda detenido hasta que se apruebe el plan revisado.
+    # El environment "u2-aprobacion" (heredado) tiene "Required reviewers":
+    # el job queda detenido hasta que se apruebe el plan revisado.
     environment: u2-aprobacion
     steps:
       - uses: actions/checkout@v4
@@ -118,9 +135,9 @@ jobs:
           name: tfplan
       - name: Init con backend remoto
         run: |
-          terraform init -reconfigure \
+          terraform init -reconfigure -input=false \
             -backend-config="bucket=${TF_STATE_BUCKET}" \
-            -backend-config="key=nexoandes-u2/terraform.tfstate" \
+            -backend-config="key=${TF_STATE_KEY}" \
             -backend-config="region=${AWS_REGION}" \
             -backend-config="use_lockfile=true"
       - name: Apply del plan autorizado
@@ -131,8 +148,8 @@ jobs:
       - name: Outputs
         if: inputs.operacion == 'apply'
         run: |
-          terraform output -no-color | tee outputs.txt
-          { echo '## Outputs'; echo '```'; cat outputs.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          terraform output -no-color | sed 's/[0-9]\{12\}/************/g' | tee outputs.txt
+          { echo '## Outputs (ID de cuenta oculto)'; echo '```'; cat outputs.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   verificacion:
     name: 4. Verificacion independiente
@@ -143,31 +160,26 @@ jobs:
       - uses: actions/checkout@v4
       - name: Leer outputs del state
         run: |
-          terraform init -reconfigure \
+          terraform init -reconfigure -input=false \
             -backend-config="bucket=${TF_STATE_BUCKET}" \
-            -backend-config="key=nexoandes-u2/terraform.tfstate" \
+            -backend-config="key=${TF_STATE_KEY}" \
             -backend-config="region=${AWS_REGION}" \
             -backend-config="use_lockfile=true" > /dev/null
-          for o in aws_endpoint aws_asg_name aws_target_group_arn aws_launch_template_version aws_app_version azure_endpoint azure_resource_group azure_vm_name; do
+          for o in aws_endpoint aws_asg_name aws_target_group_arn aws_app_version aws_portal_enabled aws_coord_bucket aws_coord_prefix azure_enabled; do
             echo "$o=$(terraform output -raw $o)" >> "$GITHUB_ENV"
           done
-      - name: AWS - esperar al controlador y comprobar version, capacidad y destinos
-        run: bash scripts/esperar_refresh.sh "$aws_asg_name" "$aws_target_group_arn" "$aws_endpoint" "$aws_app_version" "$aws_launch_template_version"
+      - name: AWS - proveedor (ASG, politicas, alarmas, destinos) y HTTP /api/check
+        run: bash scripts/verificar_u3.sh "$aws_asg_name" "$aws_target_group_arn" "$aws_endpoint" "$aws_app_version" "$aws_portal_enabled" "$aws_coord_bucket" "$aws_coord_prefix"
       - name: AWS - consulta independiente de instancias por tag
         run: |
           aws ec2 describe-instances \
             --filters "Name=tag:alumno,Values=a007" "Name=instance-state-name,Values=pending,running" \
-            --query 'Reservations[].Instances[].[InstanceId,Placement.AvailabilityZone,PrivateIpAddress,Tags[?Key==`portal_version`]|[0].Value,Tags[?Key==`build_ref`]|[0].Value,LaunchTime]' \
+            --query 'Reservations[].Instances[].[InstanceId,Placement.AvailabilityZone,PrivateIpAddress,Tags[?Key==`fase`]|[0].Value,Tags[?Key==`portal_version`]|[0].Value,Tags[?Key==`build_ref`]|[0].Value,LaunchTime]' \
             --output table
-      - name: Azure - consulta independiente y prueba HTTP
+      - name: Azure - contexto heredado
         run: |
-          az vm show -d -g "$azure_resource_group" -n "$azure_vm_name" \
-            --query '{nombre:name,vmId:vmId,ubicacion:location,estado:powerState,ipPrivada:privateIps,ipPublica:publicIps,tags:tags}' -o json
-          code=000
-          for i in $(seq 1 30); do
-            code=$(curl -sS --max-time 5 -o azure.json -w '%{http_code}' "$azure_endpoint/api/check" || echo 000)
-            [ "$code" = "200" ] && break
-            echo "Azure aun no responde 200 (HTTP $code), espera $i/30"; sleep 10
-          done
-          cat azure.json; echo
-          [ "$code" = "200" ] && grep -q '"version": "v1"' azure.json
+          if [ "$azure_enabled" = "true" ]; then
+            az vm list -o table
+          else
+            echo "Azure no se despliega en U3 (azure_enabled = false): definicion heredada de U2 conservada en modules/portal_azure."
+          fi

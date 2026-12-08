@@ -18,12 +18,36 @@ output "alb_dns_name" {
   value = aws_lb.this.dns_name
 }
 
+output "alb_arn_suffix" {
+  value = aws_lb.this.arn_suffix
+}
+
 output "target_group_arn" {
   value = aws_lb_target_group.portal.arn
 }
 
+output "target_group_arn_suffix" {
+  value = aws_lb_target_group.portal.arn_suffix
+}
+
 output "asg_name" {
   value = aws_autoscaling_group.portal.name
+}
+
+output "asg_arn" {
+  value = aws_autoscaling_group.portal.arn
+}
+
+output "capacity" {
+  description = "Capacidad declarada (la deseada real la administra el controlador)."
+  value = {
+    habilitada = var.portal_enabled
+    inicial    = var.capacity_initial
+    minima     = aws_autoscaling_group.portal.min_size
+    maxima     = aws_autoscaling_group.portal.max_size
+    gracia_s   = aws_autoscaling_group.portal.health_check_grace_period
+    salud      = aws_autoscaling_group.portal.health_check_type
+  }
 }
 
 output "launch_template_id" {
@@ -36,4 +60,8 @@ output "launch_template_version" {
 
 output "ami_id" {
   value = local.ami_id
+}
+
+output "region" {
+  value = data.aws_region.current.name
 }

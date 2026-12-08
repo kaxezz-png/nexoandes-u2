@@ -9,8 +9,9 @@
 provider "aws" {
   region = var.aws_region
 
+  # Sin "fase": los recursos heredados conservan fase=U2 y los nuevos fase=U3.
   default_tags {
-    tags = merge(local.common_tags, { proveedor = "aws" })
+    tags = local.aws_tags
   }
 }
 
