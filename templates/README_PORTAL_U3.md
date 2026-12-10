@@ -4,6 +4,8 @@
 
 Este paquete contiene la plantilla `user_data_u3.sh.tpl` y las instrucciones para integrar el Portal Operacional NexoAndes U3 en AWS Academy Learner Lab. Permite iniciar ensayos controlados de carga y falla, con límites y registros para observar la respuesta de la infraestructura.
 
+Esta revisión del Portal es la **0.1.2**. Corrige los permisos del entorno virtual, comprueba el arranque local, rechaza ensayos con miembros incompletos y registra la salida prematura de procesos de carga. Una plantilla nueva solo llega a las EC2 lanzadas o reemplazadas con la versión nueva de la Launch Template; registre el build realmente desplegado.
+
 Integre la plantilla con Terraform y el pipeline de infraestructura. Configure los parámetros, permisos, monitoreo y políticas de su solución. Las dos acciones principales son **Generar carga** e **Iniciar falla controlada**. Los controles **Detener carga** y **Cerrar ensayo tras verificar** permiten gestionar su finalización. La lógica de la aplicación está incluida en la plantilla; su programación interna no forma parte del encargo.
 
 Instale esta plantilla únicamente en AWS. Conserve el contexto Azure heredado según las instrucciones de U3. Antes de comenzar, complete los requisitos y parámetros de esta guía. Aplique los criterios de la Evaluación Sumativa U3 y su rúbrica: los prerrequisitos del paquete no crean entregables ni puntajes adicionales.
@@ -18,7 +20,7 @@ Instale esta plantilla únicamente en AWS. Conserve el contexto Azure heredado s
 | Falla | Deja un marcador local persistente y devuelve HTTP 503 en `/health` y `/api/check`. El proceso sigue ejecutándose para permitir observación. |
 | Remediación | La realiza el ASG que configure mediante salud ELB y reemplazo. El Portal no reinicia, termina, crea ni repara EC2. |
 | Ensayo único | Un objeto privado S3 adquirido con escritura condicional bloquea otro ensayo, incluso en otra instancia del grupo. |
-| Cierre | Registra la declaración del operador tras las comprobaciones independientes y libera el bloqueo si supera los controles del servidor. No ejecuta por sí mismo la prueba HTTP ni comprueba el retorno a la capacidad inicial. |
+| Cierre | Registra la declaración del operador tras las comprobaciones independientes y libera el bloqueo si supera los controles del servidor. Para una falla espera que la instancia afectada ya no figure en el ASG ni en el Target Group. No ejecuta por sí mismo la prueba HTTP ni comprueba el retorno a la capacidad inicial. |
 | Panel | Muestra inventario EC2, capacidad ASG, salud del Target Group y muestras individuales de CPU consultadas a AWS. Un dato ausente permanece ausente. |
 
 El panel no implementa una política ni crea alarmas. La política, sus alarmas y el panel CloudWatch de la solución se configuran mediante IaC. La consulta del Portal complementa esas fuentes; no reemplaza los registros del controlador ni un observador independiente.
@@ -26,7 +28,7 @@ El panel no implementa una política ni crea alarmas. La política, sus alarmas 
 ## Plataforma y dependencias
 
 - Sistema requerido para este paquete: **Ubuntu Server 24.04 LTS x86_64**, cloud-init y systemd. Use una AMI autorizada por el laboratorio.
-- El bootstrap instala Python 3, venv y `boto3==1.43.123` al preparar cada instancia nueva. Necesita salida HTTPS a repositorios Ubuntu, PyPI y endpoints AWS; no reinstala estas dependencias por cada reinicio del servicio. No incluye NAT: el diseño debe proporcionar salida autorizada; documente su costo y alcance.
+- El bootstrap instala Python 3, venv y `boto3==1.43.123` al preparar cada instancia nueva. Concede al usuario del servicio lectura y recorrido del venv y comprueba `/health` y el estado de systemd antes de terminar. Necesita salida HTTPS a repositorios Ubuntu, PyPI y endpoints AWS; no reinstala estas dependencias por cada reinicio del servicio. No incluye NAT: el diseño debe proporcionar salida autorizada; documente su costo y alcance.
 - Puerto 80 libre. No instalar simultáneamente el Portal U1/U2 en la misma instancia: competirían por ese puerto.
 - Perfil de instancia autorizado, normalmente **LabInstanceProfile**, con sus permisos reales. El bootstrap no crea ni modifica IAM.
 - ASG homogéneo, capacidad medida en instancias, sin Mixed Instances Policy ni warm pool, asociado al Target Group configurado.
@@ -194,7 +196,7 @@ Utilice este procedimiento para **reemplazo por ASG con salud ELB**. Si su dise�
 
 Una vez realizadas las comprobaciones independientes, use **Cerrar ensayo tras verificar** y escriba `CIERRE VERIFICADO`.
 
-El cierre comprueba capacidad ASG, salud de destinos y máximo de seis; en carga exige un fin registrado y en falla exige que la identidad afectada ya no figure entre las instancias saludables en servicio. Libera el bloqueo mediante ETag condicional.
+El cierre comprueba capacidad ASG, salud de destinos y máximo de seis; en carga exige un fin registrado y en falla exige que la identidad afectada ya no figure en el ASG ni en el Target Group. Libera el bloqueo mediante ETag condicional.
 
 Antes de cerrar, compruebe por separado la respuesta funcional de `/api/check`, la ventana de observación, el fin de scale-in cuando corresponda y el resultado final del controlador. Confirme el retorno a la capacidad base prevista antes de iniciar el siguiente ensayo. El servidor verifica salud y capacidad respecto de sus controles, pero no compara con la capacidad inicial del ensayo: ese retorno requiere consulta y registro independientes. El botón registra su declaración; conserve las evidencias que la respaldan.
 
@@ -215,7 +217,7 @@ El bloqueo no caduca ni se roba automáticamente, para evitar iniciar otra prueb
 
 **Comprobación funcional aceptada.** Desde el endpoint del ALB, `/api/check` debe devolver HTTP 200, `functional: true` y los valores esperados de `identity`, `app_version` y `build`. Contraste la identidad real con AWS; tras un reemplazo, una respuesta de otra instancia no demuestra por sí sola que la sustituta funciona. Un 200 de `/health` o de la raíz `/` no sustituye esta comprobación. No se exige una operación de negocio adicional.
 
-**Dependencia de S3.** `/api/check` y `/api/status` consultan el bloqueo compartido en S3. Un problema de acceso a S3 puede producir HTTP 503 sin un marcador de falla local; `/health` no realiza esa consulta. Conserve el fallo HTTP y registre su causa con consultas y logs independientes: no lo atribuya automáticamente a la falla inyectada ni lo elimine de la evidencia.
+**Dependencia de S3.** `/api/check` y `/health` son comprobaciones locales: no consultan S3. `/api/status` intenta leer el bloqueo compartido; si falla, responde con `coordination_error` y el Portal no autoriza un ensayo. Un HTTP 200 de `/api/check` no demuestra que S3, las consultas AWS ni los controles de ensayo estén disponibles. Contraste esas dependencias por separado y conserve cualquier fallo observado.
 
 Las rutas POST requieren `X-Operator-Token`; no hay botones anónimos ni CORS abierto. Las rutas GET son accesibles a quien alcance el ALB y pueden mostrar cuenta, inventario y datos del ASG. Restrinja los orígenes autorizados y depure tokens e ID de cuenta de las capturas; conserve IDs de recursos y correlaciones necesarios. El código usa un servidor didáctico, no un servidor de producción. No use los controles como un servicio público.
 
@@ -242,8 +244,8 @@ Guarde respuesta, error, código de salida y horas reales. No filtre fallos para
 | Panel sin datos | Permisos Describe/GetMetricStatistics en ambas regiones, asociación ASG–TG, disponibilidad real de muestras. |
 | Acción rechazada por backend | La solicitud llegó a otra instancia: no se realizó. Volver a consultar y confirmar; revisar afinidad autorizada. |
 | Ensayo ya abierto | Consultar ID y registros; no eliminar bloqueo para superponer pruebas. |
-| `/api/check` devuelve 503 sin falla local | Revisar acceso al objeto de control S3 y logs. Conservar la respuesta y distinguirla del marcador de falla; contrastar `/health` y el Target Group. |
-| Segundo clic en Detener devuelve error | Comprobar si la primera solicitud ya está registrada y si existe `load_stopped`. La versión actual puede informar un error genérico al repetir la solicitud; no implica por sí solo que siga la carga. |
+| `/api/check` devuelve 503 sin falla local | Revisar logs del proceso y el Target Group. Esta ruta no consulta S3; contrastar `/health` y no atribuir el fallo a la inyección sin evidencia. |
+| Segundo clic en Detener | La respuesta puede indicar `already_requested` o `already_stopped`. Consultar el ensayo y `load_stopped` antes de concluir que la carga terminó. |
 | Carga finalizada sin crecimiento | CPU individual, número de vCPU, promedio del grupo, intensidad, periodo y duración. No es prueba de una política exitosa. |
 | Falla sin reemplazo | Ruta `/health`, matcher, gracia desde InService, salud ELB habilitada, permisos/actividad del ASG y capacidad. |
 | Grupo creó instancias pero Portal no está listo | Bootstrap, red de salida, token/prefijo común, artefacto y salud funcional. |

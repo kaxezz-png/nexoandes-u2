@@ -31,7 +31,7 @@ variable "build_ref" {
 }
 
 variable "app_version" {
-  description = "Version funcional del Portal en AWS (U3: v3, paquete 0.1.1). Azure conserva v1."
+  description = "Version funcional del Portal en AWS (U3: v3, paquete 0.1.2). Azure conserva v1."
   type        = string
 
   validation {

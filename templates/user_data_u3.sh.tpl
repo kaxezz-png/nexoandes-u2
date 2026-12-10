@@ -1,5 +1,5 @@
 #!/bin/bash
-# NexoAndes U3 - version 0.1.1. Ubuntu Server 24.04 LTS x86_64.
+# NexoAndes U3 - version 0.1.2. Ubuntu Server 24.04 LTS x86_64.
 # Terraform templatefile: una sola entrada no secreta, portal_config_b64.
 set -euo pipefail
 umask 027
@@ -38,6 +38,10 @@ chown root:nexoandes /etc/nexoandes/config.json
 python3 -m venv /opt/nexoandes/venv
 # Dependencia fijada para reproducibilidad.
 retry_install /opt/nexoandes/venv/bin/pip install --disable-pip-version-check --timeout 20 --retries 3 'boto3==1.43.123'
+# El venv se crea como root con umask 027. Permitir al servicio recorrerlo
+# sin abrir /opt/nexoandes ni la configuracion a otros usuarios.
+chgrp -R nexoandes /opt/nexoandes/venv
+chmod -R g+rX /opt/nexoandes/venv
 cat >/opt/nexoandes/portal.py <<'PORTAL_PY'
 """Portal didactico U3. Nunca modifica EC2, ASG, ELB ni CloudWatch."""
 import concurrent.futures
@@ -59,7 +63,7 @@ import urllib.request
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = '0.1.1'
+VERSION = '0.1.2'
 ALLOWED_REGIONS = ('us-east-1', 'us-west-2')
 LOG = logging.getLogger('nexoandes')
 
@@ -218,6 +222,10 @@ def check_capacity(c, snap, own_id, mode):
     group_ids = {i['InstanceId'] for i in g['instances']}
     if own_id not in group_ids:
         raise Refused('La instancia receptora no pertenece al ASG autorizado')
+    if len(group_ids) != g['desired']:
+        raise Refused('El numero de miembros no coincide con la capacidad deseada')
+    if mode == 'fault' and len(group_ids) < 2:
+        raise Refused('Se requieren al menos dos miembros antes de iniciar la falla')
     others = sum(i['id'] not in group_ids for i in snap['account_inventory'])
     if snap['count_conservative'] + c['replacement_reserve'] > 6:
         raise Refused('No existe reserva de capacidad dentro de seis')
@@ -355,22 +363,26 @@ class Portal:
         return trial
 
     def load(self, trial):
-        ctx = multiprocessing.get_context('spawn')
-        stop = ctx.Event()
-        # Temporizador independiente de las consultas AWS: si una llamada tarda,
-        # los procesos CPU reciben igualmente la orden de finalizar.
-        deadline = threading.Timer(trial['duration_seconds'], stop.set)
-        deadline.daemon = True
-        deadline.start()
+        stop, deadline = None, None
         children = []
         reason = 'duration_elapsed'
         try:
+            ctx = multiprocessing.get_context('spawn')
+            stop = ctx.Event()
+            # Temporizador independiente de las consultas AWS: si una llamada tarda,
+            # los procesos CPU reciben igualmente la orden de finalizar.
+            deadline = threading.Timer(trial['duration_seconds'], stop.set)
+            deadline.daemon = True
+            deadline.start()
             for _ in range(trial['workers']):
                 p = ctx.Process(target=cpu_worker, args=(stop, trial['duty_percent_per_worker']))
                 p.start()
                 children.append(p)
             end = time.monotonic() + trial['duration_seconds']
             while not stop.is_set() and time.monotonic() < end and not self.stop_event.wait(min(2, max(0, end-time.monotonic()))):
+                if any(p.exitcode is not None for p in children):
+                    reason = 'worker_exited_early'
+                    break
                 request, _ = self.aws.get('stop/' + trial['trial_id'] + '.json')
                 if request:
                     reason = 'operator_stop'
@@ -388,8 +400,10 @@ class Portal:
         except Exception as exc:
             reason = 'control_error_' + type(exc).__name__
         finally:
-            deadline.cancel()
-            stop.set()
+            if deadline is not None:
+                deadline.cancel()
+            if stop is not None:
+                stop.set()
             for p in children:
                 p.join(2)
                 if p.is_alive():
@@ -435,8 +449,11 @@ class Portal:
         ids = {i['InstanceId'] for i in group['instances'] if i['LifecycleState'] == 'InService' and i['HealthStatus'] == 'Healthy'}
         if group['desired'] < max(1, group['min']) or len(ids) != group['desired'] or not ids.issubset(healthy) or snap['count_conservative'] > 6:
             raise Refused('Capacidad o salud sin estabilizar')
-        if trial['mode'] == 'fault' and trial['instance_id'] in ids:
-            raise Refused('La referencia de reemplazo requiere otra identidad; no cerrar como remediacion comprobada')
+        if trial['mode'] == 'fault':
+            old_id = trial['instance_id']
+            if (any(i['InstanceId'] == old_id for i in group['instances']) or
+                    any(t['Target']['Id'] == old_id for t in snap['targets'])):
+                raise Refused('La instancia fallada aun figura en ASG o Target Group; espere el retiro completo')
         self.aws.event(trial, 'operator_closed_after_independent_verification',
                        {'note': 'Declaracion del operador; no sustituye pruebas HTTP ni evento del controlador'})
         self.aws.release(etag)
@@ -632,3 +649,19 @@ UNIT
 systemctl daemon-reload
 systemctl enable nexoandes-u3.service
 systemctl restart nexoandes-u3.service
+python3 - <<'HEALTH_PY'
+import time
+import urllib.request
+
+for _ in range(30):
+    try:
+        with urllib.request.urlopen('http://127.0.0.1/health', timeout=2) as response:
+            if response.status == 200:
+                break
+    except Exception:
+        pass
+    time.sleep(1)
+else:
+    raise SystemExit('El Portal no respondio HTTP 200 en /health; revisar journalctl')
+HEALTH_PY
+systemctl is-active --quiet nexoandes-u3.service
