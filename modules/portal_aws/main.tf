@@ -15,63 +15,15 @@ locals {
   }
   ami_id = var.ami_id != "" ? var.ami_id : data.aws_ami.ubuntu[0].id
 
-  # ---- user_data: plantilla docente intacta + complemento documentado ----
-  # Hallazgo del despliegue (08-12-2026): la plantilla 0.1.1 fija `umask 027`
-  # y crea el venv como root:root 0750, pero el servicio corre como el usuario
-  # `nexoandes`. systemd no puede ejecutar /opt/nexoandes/venv/bin/python
-  # (status=203/EXEC, Permission denied) y el Portal nunca escucha en :80.
-  # El complemento solo da lectura/recorrido al grupo nexoandes sobre el venv
-  # y reinicia el servicio. No toca la plantilla, la configuracion ni el token.
+  # ---- user_data: plantilla docente 0.1.2, integrada tal como indica su README ----
+  # Historial: con la 0.1.1 el servicio fallaba (status=203/EXEC, Permission
+  # denied sobre el venv por `umask 027`). Se informo al docente con evidencia
+  # y se uso un complemento de permisos (PR #14 y #15). El docente publico la
+  # 0.1.2, que corrige los permisos en la propia plantilla y comprueba /health
+  # antes de terminar el bootstrap; por eso el complemento se retiro.
   portal_script = templatefile(var.portal_template_path, {
     portal_config_b64 = base64encode(jsonencode(local.portal_config))
   })
-
-  complemento_permisos = <<-EOT
-    #!/bin/bash
-    # Complemento U3 de NexoAndes: permisos del venv del Portal (ver modules/portal_aws/main.tf).
-    set -euo pipefail
-    if [ -d /opt/nexoandes/venv ]; then
-      chgrp -R nexoandes /opt/nexoandes/venv
-      chmod -R g+rX /opt/nexoandes/venv
-      systemctl reset-failed nexoandes-u3.service || true
-      systemctl restart nexoandes-u3.service
-      echo "Complemento U3: permisos del venv corregidos y servicio reiniciado."
-    fi
-  EOT
-
-  # Entrega por cloud-config (2.o intento). El 1.er intento con MIME multipart
-  # fallo: cloud-init no pudo procesar la parte de la plantilla
-  # ("Failed calling handler ShellScriptPartHandler ... 01-portal-u3.sh"),
-  # probablemente por los caracteres no ASCII de la plantilla (·) en una parte
-  # MIME de 8 bits. Con write_files la plantilla viaja comprimida en
-  # gzip+base64 (byte a byte, sin reinterpretar caracteres) y runcmd ejecuta
-  # primero la plantilla intacta y despues el complemento.
-  bootstrap_dir = "/var/lib/nexoandes-bootstrap"
-
-  user_data_cloud_config = join("\n", [
-    "#cloud-config",
-    yamlencode({
-      write_files = [
-        {
-          path        = "${local.bootstrap_dir}/01-portal-u3.sh"
-          owner       = "root:root"
-          permissions = "0700"
-          encoding    = "gz+b64"
-          content     = base64gzip(local.portal_script)
-        },
-        {
-          path        = "${local.bootstrap_dir}/02-complemento-permisos.sh"
-          owner       = "root:root"
-          permissions = "0700"
-          content     = local.complemento_permisos
-        },
-      ]
-      runcmd = [
-        ["bash", "${local.bootstrap_dir}/01-portal-u3.sh"],
-        ["bash", "${local.bootstrap_dir}/02-complemento-permisos.sh"],
-      ]
-    }),
-  ])
 
   tags_u2 = merge(var.tags, { fase = "U2" })
   tags_u3 = merge(var.tags, { fase = "U3" })
@@ -310,10 +262,7 @@ resource "aws_launch_template" "portal" {
   update_default_version = true
 
   # Plantilla autocontenida > 16 KiB: el README del Portal U3 exige base64gzip.
-  # Se entrega como cloud-config: write_files con la plantilla docente SIN
-  # MODIFICAR (gzip+base64) y el complemento de permisos; runcmd los ejecuta
-  # en ese orden (ver locals).
-  user_data = base64gzip(local.user_data_cloud_config)
+  user_data = base64gzip(local.portal_script)
 
   # Perfil autorizado de Learner Lab (S3 de coordinacion y consultas Describe).
   iam_instance_profile {

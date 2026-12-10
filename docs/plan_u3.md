@@ -11,7 +11,7 @@
 | ALB `na-u2-c50-a007-alb` (heredado) | Entrada HTTP 80, limitada a los orígenes autorizados | Terraform |
 | Target group `na-u2-c50-a007-tg` (heredado) | Comprueba `/health` cada 10 s; 2 fallos = destino no saludable | ELB |
 | ASG `na-u3-c50-a007-asg` (nuevo) | Mínimo 2, inicial 2, máximo 3; salud **ELB**; gracia 300 s | **Controlador de capacidad y de reemplazo** |
-| Launch Template `na-u3-c50-a007-lt` (nuevo) | Ubuntu 24.04, t3.micro, IMDSv2, `LabInstanceProfile`, monitoreo detallado, Portal U3 0.1.1 | Terraform |
+| Launch Template `na-u3-c50-a007-lt` (nuevo) | Ubuntu 24.04, t3.micro, IMDSv2, `LabInstanceProfile`, monitoreo detallado, Portal U3 **0.1.2** (actualizado el 10-12-2026 por la corrección docente; antes de los ensayos) | Terraform |
 | Políticas `pol-aumentar` / `pol-reducir` (nuevas) | Escalamiento por pasos: +1 / −1 | Alarmas CloudWatch |
 | Alarmas `alarma-cpu-alta` / `alarma-cpu-baja` | **Acción automática** sobre las políticas | CloudWatch |
 | Alarma `alarma-destino-no-saludable` | **Informativa** (sin acciones) | CloudWatch |
