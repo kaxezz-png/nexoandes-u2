@@ -1,0 +1,1 @@
+{"at_utc": "2026-12-11T04:56:42+00:00", "trial_id": "07b21fb8-521f-4c16-b7aa-8923b04d9a64", "kind": "fault_injected", "instance_id": "i-0ee763d3ce64a92f1", "build": "854ad151738f", "injected_utc": "2026-12-11T04:56:42+00:00", "condition": "HTTP 503 en /health y /api/check"}

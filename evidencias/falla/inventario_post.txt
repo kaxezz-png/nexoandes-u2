@@ -1,0 +1,17 @@
+Inventario U3 - consulta UTC: 2026-12-11T05:06:30Z
+Identidad: arn:aws:sts::************:assumed-role/voclabs/user5403493=Camilo_Mu__oz
+
+== Region us-east-1 ==
+-- EC2 no terminadas (id, estado, tipo, Name, fase) --
+i-07c6f26bfd75cebc0	running	t3.micro	na-u3-c50-a007-ec2	U3
+i-06598de724faa23ce	running	t3.micro	na-u3-c50-a007-ec2	U3
+Total EC2 no terminadas en us-east-1: 2
+-- ASG (nombre, deseada, min, max) --
+na-u3-c50-a007-asg	2	2	3
+
+== Region us-west-2 ==
+-- EC2 no terminadas (id, estado, tipo, Name, fase) --
+Total EC2 no terminadas en us-west-2: 0
+-- ASG (nombre, deseada, min, max) --
+
+TOTAL EC2 no terminadas (ambas regiones): 2 de 6
