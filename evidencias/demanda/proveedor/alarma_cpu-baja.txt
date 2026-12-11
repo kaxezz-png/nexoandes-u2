@@ -1,0 +1,3 @@
+2026-12-11T04:07:21.645000+00:00	StateUpdate	Alarm updated from ALARM to OK
+2026-12-11T04:16:21.643000+00:00	StateUpdate	Alarm updated from OK to ALARM
+2026-12-11T04:16:21.706000+00:00	Action	Successfully executed action arn:aws:autoscaling:us-east-1:************:scalingPolicy:9a5006e9-b92d-4292-88af-9365a95ea276:autoScalingGroupName/na-u3-c50-a007-asg:policyName/na-u3-c50-a007-pol-reducir

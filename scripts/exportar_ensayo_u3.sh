@@ -10,13 +10,18 @@
 #   - Eventos UTC del Portal en S3 para ese ensayo (sin token).
 #
 # Uso:
-#   scripts/exportar_ensayo_u3.sh <id_ensayo> <inicio_utc> <fin_utc> <ASG> <TG-ARN> <bucket> <prefijo>
+#   scripts/exportar_ensayo_u3.sh <carpeta> <inicio_utc> <fin_utc> <ASG> <TG-ARN> <bucket> <prefijo> [trial_id]
+#   <carpeta> es el nombre de la carpeta en evidencias/ (p. ej. demanda o falla);
+#   [trial_id] es el ID que muestra el Portal (por defecto, el mismo <carpeta>).
 # Ejemplo:
 #   scripts/exportar_ensayo_u3.sh 20261210T010203Z-ab12 2026-12-10T01:00:00Z 2026-12-10T01:40:00Z \
 #     na-u3-c50-a007-asg arn:aws:elasticloadbalancing:... na-u3-c50-a007-coord-7391 na-u3-c50-a007/control
 
 set -u
 export TZ=UTC
+# Git Bash convierte argumentos que empiezan con / en rutas de Windows
+# (/aws/events/... -> C:/Program Files/Git/aws/events/...). Se desactiva.
+export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
 ID="${1:?id_ensayo}"; INI="${2:?inicio_utc}"; FIN="${3:?fin_utc}"
 ASG="${4:?ASG}"; TG="${5:?TG-ARN}"; BUCKET="${6:?bucket}"; PREFIJO="${7:?prefijo}"
 DIR="evidencias/${ID}/proveedor"
@@ -52,7 +57,7 @@ metrica destinos_no_sanos.txt AWS/ApplicationELB UnHealthyHostCount Maximum Name
 for a in cpu-alta cpu-baja destino-no-saludable; do
   aws cloudwatch describe-alarm-history --alarm-name "${PFX}-alarma-${a}" \
     --start-date "$INI" --end-date "$FIN" --max-records 100 \
-    --query 'AlarmHistoryItems[].[Timestamp,HistoryItemType,HistorySummary]' --output text | tr -d '\r' | sort > "$DIR/alarma_${a}.txt"
+    --query 'AlarmHistoryItems[].[Timestamp,HistoryItemType,HistorySummary]' --output text | tr -d '\r' | sed -E 's/:[0-9]{12}:/:************:/g' | sort > "$DIR/alarma_${a}.txt"
   echo "  alarma_${a}.txt: $(wc -l < "$DIR/alarma_${a}.txt" | tr -d ' ') registros"
 done
 
@@ -66,7 +71,10 @@ aws logs filter-log-events --log-group-name "/aws/events/${PFX}-asg-eventos" \
   --start-time "$ms_ini" --end-time "$ms_fin" --query 'events[].message' --output json 2>&1 | tr -d '\r' > "$DIR/eventos_asg_eventbridge.json"
 echo "  eventos_asg_eventbridge.json"
 
+TRIAL="${8:-$ID}"
 mkdir -p "evidencias/${ID}/portal_eventos"
-aws s3 cp "s3://${BUCKET}/${PREFIJO}/events/${ID}/" "evidencias/${ID}/portal_eventos/" --recursive --only-show-errors
+aws s3 cp "s3://${BUCKET}/${PREFIJO}/events/${TRIAL}/" "evidencias/${ID}/portal_eventos/" --recursive --only-show-errors
+# El cierre por duracion (solo cargas) queda en done/<trial_id>.json
+aws s3 cp "s3://${BUCKET}/${PREFIJO}/done/${TRIAL}.json" "evidencias/${ID}/portal_eventos/cierre.json" --only-show-errors 2>/dev/null || true
 echo "  portal_eventos/: $(ls "evidencias/${ID}/portal_eventos" | wc -l | tr -d ' ') archivos"
 echo "Listo: evidencias/${ID}/ (revisa que no haya tokens ni IDs de cuenta antes de publicar)"

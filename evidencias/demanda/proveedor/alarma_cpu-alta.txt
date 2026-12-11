@@ -1,0 +1,3 @@
+2026-12-11T04:08:04.976000+00:00	StateUpdate	Alarm updated from OK to ALARM
+2026-12-11T04:08:05.055000+00:00	Action	Failed to execute AutoScaling action: Auto Scaling Policy not executed because it does not specify any action for a metric value of: 21.795450649214974
+2026-12-11T04:13:04.978000+00:00	StateUpdate	Alarm updated from ALARM to OK

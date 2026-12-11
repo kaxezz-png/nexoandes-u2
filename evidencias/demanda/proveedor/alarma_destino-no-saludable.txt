@@ -1,0 +1,2 @@
+2026-12-11T04:12:27.605000+00:00	StateUpdate	Alarm updated from OK to ALARM
+2026-12-11T04:13:27.608000+00:00	StateUpdate	Alarm updated from ALARM to OK

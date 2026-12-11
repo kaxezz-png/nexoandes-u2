@@ -1,0 +1,600 @@
+=== 2026-12-11T03:27:45Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": null,
+        "estado": "WaitingForELBConnectionDraining",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7 - Waiting For ELB Connection Draining.",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:28:01Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": null,
+        "estado": "WaitingForELBConnectionDraining",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7 - Waiting For ELB Connection Draining.",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:28:15Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": null,
+        "estado": "InProgress",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:28:30Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:28:45Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:29:00Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:29:15Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:29:30Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:29:46Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:30:00Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:30:15Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:30:30Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:30:45Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:31:00Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:31:15Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:31:31Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:31:45Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:32:00Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:32:15Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:32:30Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:32:45Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:33:01Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:33:15Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:33:30Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
+=== 2026-12-11T03:33:45Z ===
+[
+    {
+        "inicio": "2026-12-11T03:27:38.415000+00:00",
+        "fin": "2026-12-11T03:28:30+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ff7920327b73caa7",
+        "causa": "At 2026-12-11T03:27:38Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-11T03:24:24.114000+00:00",
+        "fin": "2026-12-11T03:27:29+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-07c6f26bfd75cebc0",
+        "causa": "At 2026-12-11T03:24:22Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-11T03:24:22.125000+00:00",
+        "fin": "2026-12-11T03:25:34+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0bf270be7b4eee351",
+        "causa": "At 2026-12-11T03:24:22Z an instance was taken out of service in response to an ELB system health check failure."
+    }
+]
