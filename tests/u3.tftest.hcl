@@ -33,6 +33,7 @@ variables {
   course             = "c50"
   aws_region         = "us-east-1"
   app_version        = "et"
+  asg_revision       = 1
   build_ref          = "test0000"
   allowed_http_cidrs = ["203.0.113.10/32"]
 }
@@ -177,4 +178,39 @@ run "rechaza_version_desconocida" {
   }
 
   expect_failures = [var.app_version]
+}
+
+run "et_corrige_permisos_del_venv" {
+  command = plan
+
+  assert {
+    condition     = module.portal_aws.bootstrap_ajustado
+    error_message = "El paquete ET 1.0.0 necesita los permisos del venv para iniciar."
+  }
+}
+
+run "v3_no_requiere_ajuste" {
+  command = plan
+
+  variables {
+    app_version = "v3"
+  }
+
+  assert {
+    condition     = !module.portal_aws.bootstrap_ajustado
+    error_message = "El paquete U3 0.1.2 ya trae la correccion: no debe duplicarse."
+  }
+}
+
+run "reintento_usa_un_grupo_nuevo" {
+  command = plan
+
+  variables {
+    asg_revision = 2
+  }
+
+  assert {
+    condition     = module.portal_aws.asg_name == "na-u3-c50-a007-asg-et-r2"
+    error_message = "El reintento debe crear un ASG con otro nombre."
+  }
 }

@@ -40,6 +40,17 @@ variable "app_version" {
   }
 }
 
+variable "asg_revision" {
+  description = "Intento de despliegue de app_version. Se incrementa para reintentar con un ASG nuevo."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.asg_revision >= 1 && var.asg_revision <= 9 && floor(var.asg_revision) == var.asg_revision
+    error_message = "asg_revision debe ser un entero entre 1 y 9."
+  }
+}
+
 variable "allowed_http_cidrs" {
   description = "Origenes autorizados para HTTP 80 (ALB en AWS y NSG en Azure). El pipeline los entrega desde la variable ALLOWED_HTTP_CIDRS."
   type        = list(string)

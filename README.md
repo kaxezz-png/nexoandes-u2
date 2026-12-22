@@ -10,8 +10,8 @@ El examen publica en AWS la versión **`et`** del Portal mediante un reemplazo i
 ```mermaid
 flowchart LR
   subgraph PC["PC del alumno (observador independiente)"]
-    OBS["observar_http_u3.sh<br/>/api/check cada 2 s"]
-    OBA["observar_transicion_et.sh<br/>APIs AWS cada 15 s"]
+    OBS["observador_et.py<br/>/api/check cada 2 s"]
+    OBA["observador_et.py<br/>APIs AWS cada 15 s"]
     RUN["Runner autoalojado<br/>pipeline u3-infra"]
     TOK["operator.json<br/>(carga manual, fuera de Git)"]
   end
@@ -19,7 +19,7 @@ flowchart LR
     ALB["ALB na-u2-…-alb<br/>HTTP 80, solo orígenes autorizados"]
     TG["Target group na-u2-…-tg<br/>salud /health 10 s × 2"]
     OLD["ASG de partida na-u3-c50-a007-asg · v3<br/>se retira cuando et tiene 2 saludables"]
-    subgraph ASG["ASG na-u3-c50-a007-asg-et · et · min 2 / máx 3 · salud ELB"]
+    subgraph ASG["ASG na-u3-c50-a007-asg-et-r2 · et · min 2 / máx 3 · salud ELB"]
       EC2A["EC2 subred A 10.7.10.0/24"]
       EC2B["EC2 subred B 10.7.20.0/24"]
     end
@@ -70,6 +70,7 @@ No existe conexión ni conmutación entre nubes.
 ├── tests/u3.tftest.hcl     # pruebas IaC con providers simulados
 ├── scripts/                # observadores U3 (y los heredados de U2)
 ├── docs/plan_et.md         # análisis, aceptación y contingencia del examen
+├── docs/bitacora_et.md     # intentos, errores, contingencia y decisiones
 ├── docs/plan_u3.md         # plan de la unidad anterior
 └── .github/workflows/u3-infra.yml
 ```
@@ -82,7 +83,7 @@ No existe conexión ni conmutación entre nubes.
 | ALB, listener, target group | `na-u2-c50-a007-*` | U2 | Sin cambios; mismo endpoint |
 | Bucket de coordinación, EventBridge | `na-u3-c50-a007-*` | U3 | Sin cambios de función; el filtro de eventos sigue al ASG nuevo |
 | Launch Template | `na-u3-c50-a007-lt` | U3 | Versión nueva con el paquete ET |
-| ASG e instancias | `na-u3-c50-a007-asg` → `…-asg-et` | U3 → ET | **Reemplazados** (blue-green) |
+| ASG e instancias | `na-u3-c50-a007-asg` → `…-asg-et-r2` | U3 → ET | **Reemplazados** (blue-green) |
 | Políticas por pasos y alarmas de CPU | `na-u3-c50-a007-pol-*` | U3 | Retiradas |
 | Política target tracking | `na-u3-c50-a007-pol-cpu-objetivo` | ET | Nueva |
 | Panel | `na-u3-c50-a007-panel` | U3 | Actualizado |
@@ -93,6 +94,8 @@ El ASG cambia de nombre porque la versión es la clave del reemplazo. No se reno
 ## 4. Decisiones técnicas
 
 - **Reemplazo blue-green por versión.** `app_version` decide la plantilla, los techos del generador y el nombre del ASG. Con `create_before_destroy` y `min_elb_capacity = 2`, Terraform espera dos destinos saludables del grupo nuevo antes de retirar el anterior. Instance Refresh se descartó porque la SCP del Learner Lab deniega `StartInstanceRefresh`.
+- **Ajuste de permisos del paquete ET 1.0.0.** El primer intento falló con `203/EXEC`: la plantilla no incluye la corrección de la 0.1.2 y el usuario del servicio no puede ejecutar el Python del venv. El archivo docente no se edita; Terraform agrega al `user_data` las mismas dos órdenes de la 0.1.2 y una precondición impide desplegar sin ellas.
+- **Reintentos.** `asg_revision` da un nombre nuevo al ASG cuando se reintenta la misma versión.
 - **Retorno.** Se cambia `app_version = "v3"` por PR; el mismo mecanismo crea un grupo con el paquete anterior.
 - **Target tracking con CPU media de 40 %.** Reemplaza las políticas por pasos de U3, según el requerimiento. AWS crea y administra las alarmas. Dos procesos al 90 % en una de dos instancias aportan ≈ 45 % al promedio; el ensayo de U3, con 70 %, solo llegó a 35 %.
 - **Monitoreo detallado (60 s).** Es el periodo efectivo de la señal de la política; con monitoreo básico serían 300 s.
@@ -125,11 +128,10 @@ El ASG cambia de nombre porque la versión es la clave del reemplazo. No se reno
 | Plan posterior | El mismo del cambio | `plan` / `completa` | E06 |
 | Limpieza | El mismo del cambio | `destroy` / `completa` | E07 |
 
-En cada ventana corren dos observadores, en Git Bash:
+En cada ventana corre un observador independiente (Portal cada 2 s y proveedor cada 15 s):
 
-```bash
-scripts/observar_http_u3.sh http://<DNS-del-ALB> evidencias/et/<ventana>/http.csv
-scripts/observar_transicion_et.sh na-u3-c50-a007-asg <ARN-del-TG> evidencias/et/<ventana>/asg
+```powershell
+python scripts/observador_et.py <ventana>   # reemplazo-r2, demanda, falla
 ```
 
 Después: `scripts/resumir_transicion_et.sh` y `scripts/exportar_ensayo_u3.sh`.
