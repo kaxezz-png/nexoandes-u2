@@ -37,3 +37,5 @@ operator.json
 *token*
 # Registros crudos del Portal antes de revisarlos
 evidencias/crudo/
+# Carpetas temporales de los observadores
+evidencias/**/*.tmp/

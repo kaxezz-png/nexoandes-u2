@@ -1,0 +1,3 @@
+2026-12-22T06:49:43.901000+00:00	StateUpdate	Alarm updated from ALARM to OK
+2026-12-22T07:13:43.896000+00:00	StateUpdate	Alarm updated from OK to ALARM
+2026-12-22T07:13:43.947000+00:00	Action	Successfully executed action arn:aws:autoscaling:us-east-1:************:scalingPolicy:053d5948-3fd7-4898-ad89-71f1fc18c6cd:autoScalingGroupName/na-u3-c50-a007-asg-et-r2:policyName/na-u3-c50-a007-pol-cpu-objetivo

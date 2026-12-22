@@ -1,0 +1,22 @@
+[
+    {
+        "nombre": "TargetTracking-na-u3-c50-a007-asg-et-r2-AlarmHigh-2431550a-0311-415d-9f54-684049b3f062",
+        "metrica": "CPUUtilization",
+        "estadistica": "Average",
+        "periodo": 60,
+        "periodos": 3,
+        "umbral": 40.0,
+        "comparacion": "GreaterThanThreshold",
+        "estado": "OK"
+    },
+    {
+        "nombre": "TargetTracking-na-u3-c50-a007-asg-et-r2-AlarmLow-144ddbc9-671f-48ec-9aea-e625134d420c",
+        "metrica": "CPUUtilization",
+        "estadistica": "Average",
+        "periodo": 60,
+        "periodos": 15,
+        "umbral": 28.0,
+        "comparacion": "LessThanThreshold",
+        "estado": "ALARM"
+    }
+]

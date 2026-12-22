@@ -1,0 +1,7 @@
+Consulta realizada (UTC): 2026-12-22T07:58:20Z
+Ensayo: et/falla
+Ventana: 2026-12-22T07:31:00Z -> 2026-12-22T07:55:00Z
+ASG: na-u3-c50-a007-asg-et-r2
+TG: targetgroup/na-u2-c50-a007-tg/2e6ac54411e60ee9
+ALB: app/na-u2-c50-a007-alb/743c117a5b5c407e
+Periodo de metricas: 60 s. Un minuto sin fila = ausencia de datos (no es 0).

@@ -1,0 +1,41 @@
+Instancia: i-08b5081390cd2617a
+Consulta UTC: 2026-12-22T05:35:45Z (SSM, solo lectura)
+== Fecha UTC ==
+2026-12-22T05:35:43Z
+== cloud-init ==
+status: done
+== Servicio ==
+× nexoandes-et.service - NexoAndes ET Portal de laboratorio
+     Loaded: loaded (/etc/systemd/system/nexoandes-et.service; enabled; preset: enabled)
+     Active: failed (Result: exit-code) since Tue 2026-12-22 05:33:57 UTC; 1min 46s ago
+   Duration: 12ms
+    Process: 1660 ExecStart=/opt/nexoandes/venv/bin/python /opt/nexoandes/portal.py (code=exited, status=203/EXEC)
+   Main PID: 1660 (code=exited, status=203/EXEC)
+        CPU: 11ms
+
+Dec 22 05:33:57 ip-10-7-10-131 systemd[1]: nexoandes-et.service: Scheduled restart job, restart counter is at 5.
+Dec 22 05:33:57 ip-10-7-10-131 systemd[1]: nexoandes-et.service: Start request repeated too quickly.
+Dec 22 05:33:57 ip-10-7-10-131 systemd[1]: nexoandes-et.service: Failed with result 'exit-code'.
+Dec 22 05:33:57 ip-10-7-10-131 systemd[1]: Failed to start nexoandes-et.service - NexoAndes ET Portal de laboratorio.
+== Journal ==
+Dec 22 05:33:37 ip-10-7-10-131 systemd[1]: nexoandes-et.service: Scheduled restart job, restart counter is at 3.
+Dec 22 05:33:37 ip-10-7-10-131 systemd[1]: Started nexoandes-et.service - NexoAndes ET Portal de laboratorio.
+Dec 22 05:33:37 ip-10-7-10-131 (python)[1656]: nexoandes-et.service: Failed to execute /opt/nexoandes/venv/bin/python: Permission denied
+Dec 22 05:33:37 ip-10-7-10-131 systemd[1]: nexoandes-et.service: Main process exited, code=exited, status=203/EXEC
+Dec 22 05:33:37 ip-10-7-10-131 systemd[1]: nexoandes-et.service: Failed with result 'exit-code'.
+Dec 22 05:33:47 ip-10-7-10-131 systemd[1]: nexoandes-et.service: Scheduled restart job, restart counter is at 4.
+Dec 22 05:33:47 ip-10-7-10-131 systemd[1]: Started nexoandes-et.service - NexoAndes ET Portal de laboratorio.
+Dec 22 05:33:47 ip-10-7-10-131 (python)[1660]: nexoandes-et.service: Failed to execute /opt/nexoandes/venv/bin/python: Permission denied
+Dec 22 05:33:47 ip-10-7-10-131 systemd[1]: nexoandes-et.service: Main process exited, code=exited, status=203/EXEC
+Dec 22 05:33:47 ip-10-7-10-131 systemd[1]: nexoandes-et.service: Failed with result 'exit-code'.
+Dec 22 05:33:57 ip-10-7-10-131 systemd[1]: nexoandes-et.service: Scheduled restart job, restart counter is at 5.
+Dec 22 05:33:57 ip-10-7-10-131 systemd[1]: nexoandes-et.service: Start request repeated too quickly.
+Dec 22 05:33:57 ip-10-7-10-131 systemd[1]: nexoandes-et.service: Failed with result 'exit-code'.
+Dec 22 05:33:57 ip-10-7-10-131 systemd[1]: Failed to start nexoandes-et.service - NexoAndes ET Portal de laboratorio.
+== Permisos del venv ==
+drwxr-x--- root:nexoandes /opt/nexoandes
+drwxr-x--- root:root /opt/nexoandes/venv
+drwxr-x--- root:root /opt/nexoandes/venv/bin
+== Puede el usuario nexoandes ejecutar Python? ==
+runuser: failed to execute /opt/nexoandes/venv/bin/python: Permission denied
+NO
