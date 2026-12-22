@@ -4,7 +4,7 @@
 #
 #   - Metricas CloudWatch por minuto: CPU del ASG (promedio y maximo),
 #     capacidad deseada/en servicio, destinos sanos/no sanos.
-#   - Historial de las 3 alarmas U3 (cambios de estado y acciones).
+#   - Historial de las alarmas propias y de las que crea target tracking (cambios de estado y acciones).
 #   - Actividades del ASG (lanzamientos, terminaciones, causas).
 #   - Eventos del ASG en CloudWatch Logs (EventBridge).
 #   - Eventos UTC del Portal en S3 para ese ensayo (sin token).
@@ -26,7 +26,7 @@ ID="${1:?id_ensayo}"; INI="${2:?inicio_utc}"; FIN="${3:?fin_utc}"
 ASG="${4:?ASG}"; TG="${5:?TG-ARN}"; BUCKET="${6:?bucket}"; PREFIJO="${7:?prefijo}"
 DIR="evidencias/${ID}/proveedor"
 mkdir -p "$DIR"
-PFX="${ASG%-asg}"
+PFX="${ASG%%-asg*}" # sirve para el ASG base (-asg) y los versionados (-asg-et)
 
 TG_SUF="${TG#*:targetgroup/}"; TG_SUF="targetgroup/${TG_SUF}"
 LB_ARN="$(aws elbv2 describe-target-groups --target-group-arns "$TG" --query 'TargetGroups[0].LoadBalancerArns[0]' --output text | tr -d '\r')"
@@ -54,8 +54,20 @@ metrica capacidad_en_servicio.txt AWS/AutoScaling GroupInServiceInstances Minimu
 metrica destinos_sanos.txt    AWS/ApplicationELB HealthyHostCount   Minimum Name=TargetGroup,Value="$TG_SUF" Name=LoadBalancer,Value="$LB_SUF"
 metrica destinos_no_sanos.txt AWS/ApplicationELB UnHealthyHostCount Maximum Name=TargetGroup,Value="$TG_SUF" Name=LoadBalancer,Value="$LB_SUF"
 
-for a in cpu-alta cpu-baja destino-no-saludable; do
-  aws cloudwatch describe-alarm-history --alarm-name "${PFX}-alarma-${a}" \
+alarmas="$( { aws cloudwatch describe-alarms --alarm-name-prefix "${PFX}-alarma-" --query 'MetricAlarms[].AlarmName' --output text
+  aws cloudwatch describe-alarms --alarm-name-prefix "TargetTracking-${ASG}-Alarm" --query 'MetricAlarms[].AlarmName' --output text; } | tr -d '\r' | tr '\t' '\n' )"
+# Definicion completa (umbral, periodo, estadistica) de las alarmas de la politica.
+aws cloudwatch describe-alarms --alarm-name-prefix "TargetTracking-${ASG}-Alarm" \
+  --query 'MetricAlarms[].{nombre:AlarmName,metrica:MetricName,estadistica:Statistic,periodo:Period,periodos:EvaluationPeriods,umbral:Threshold,comparacion:ComparisonOperator,estado:StateValue}' \
+  --output json | tr -d '\r' > "$DIR/alarmas_target_tracking.json"
+aws autoscaling describe-policies --auto-scaling-group-name "$ASG" --output json | tr -d '\r' | sed -E 's/:[0-9]{12}:/:************:/g' > "$DIR/politicas.json"
+for n in $alarmas; do
+  case "$n" in
+    *AlarmHigh*) a="tt-alta" ;;
+    *AlarmLow*) a="tt-baja" ;;
+    *) a="${n#"${PFX}-alarma-"}" ;;
+  esac
+  aws cloudwatch describe-alarm-history --alarm-name "$n" \
     --start-date "$INI" --end-date "$FIN" --max-records 100 \
     --query 'AlarmHistoryItems[].[Timestamp,HistoryItemType,HistorySummary]' --output text | tr -d '\r' | sed -E 's/:[0-9]{12}:/:************:/g' | sort > "$DIR/alarma_${a}.txt"
   echo "  alarma_${a}.txt: $(wc -l < "$DIR/alarma_${a}.txt" | tr -d ' ') registros"
