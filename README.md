@@ -136,6 +136,17 @@ python scripts/observador_et.py <ventana>   # reemplazo-r2, demanda, falla
 
 Después: `scripts/resumir_transicion_et.sh` y `scripts/exportar_ensayo_u3.sh`.
 
+### Resultados
+
+| Ventana | Muestras HTTP | Fallos | Resultado |
+|---|---|---|---|
+| Reemplazo, intento 1 (#14) | 1425 | 0 | No aceptado: `et` no inició; `v3` siguió atendiendo |
+| **Reemplazo, intento 2 (#15)** | 602 | 0 | Aceptado: mínimo 2 destinos saludables, máximo 4 instancias |
+| **Demanda** | 1614 | 0 | Aceptado: 2 → 3 → 2 por la política |
+| **Falla** | 645 | 3 | Aceptado: B responde a los 2 min 53 s |
+
+Commit desplegado y evaluado: `d187f39`. Detalle con horas UTC en [`docs/bitacora_et.md`](docs/bitacora_et.md); registros en `evidencias/et/`. La infraestructura fue retirada (ejecución #17).
+
 ## 7. Limpieza
 
 1. Descargar los registros del Portal (`exportar_ensayo_u3.sh`) y revisar que no contengan secretos.

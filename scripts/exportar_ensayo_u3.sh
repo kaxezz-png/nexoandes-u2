@@ -80,7 +80,7 @@ echo "  actividades_asg.json"
 
 ms_ini=$(( $(date -u -d "$INI" +%s) * 1000 )); ms_fin=$(( $(date -u -d "$FIN" +%s) * 1000 ))
 aws logs filter-log-events --log-group-name "/aws/events/${PFX}-asg-eventos" \
-  --start-time "$ms_ini" --end-time "$ms_fin" --query 'events[].message' --output json 2>&1 | tr -d '\r' > "$DIR/eventos_asg_eventbridge.json"
+  --start-time "$ms_ini" --end-time "$ms_fin" --query 'events[].message' --output json 2>&1 | tr -d '\r' | sed -E 's/([:"])[0-9]{12}([:"\\])/\1************\2/g' > "$DIR/eventos_asg_eventbridge.json"
 echo "  eventos_asg_eventbridge.json"
 
 TRIAL="${8:-$ID}"

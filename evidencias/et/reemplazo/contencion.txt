@@ -1,0 +1,3 @@
+2026-12-22T05:36:06Z ASG de partida na-u3-c50-a007-asg: 2 sanas, no se modifica
+2026-12-22T05:36:06Z Contencion: na-u3-c50-a007-asg-et pasa a min 0, max 0, deseada 0
+2026-12-22T05:37:33Z na-u3-c50-a007-asg-et sin instancias

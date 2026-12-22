@@ -1,0 +1,44 @@
+[
+    {
+        "inicio": "2026-12-22T07:45:29.177000+00:00",
+        "fin": "2026-12-22T07:46:41+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0ee368c3c4f2c0108",
+        "causa": "At 2026-12-22T07:45:29Z an instance was taken out of service in response to an ELB system health check failure."
+    },
+    {
+        "inicio": "2026-12-22T07:42:17.440000+00:00",
+        "fin": "2026-12-22T07:45:22+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-031b2bccbf35e42f1",
+        "causa": "At 2026-12-22T07:42:15Z an instance was launched in response to an unhealthy instance needing to be replaced."
+    },
+    {
+        "inicio": "2026-12-22T07:13:47.591000+00:00",
+        "fin": "2026-12-22T07:15:00+00:00",
+        "estado": "Successful",
+        "descripcion": "Terminating EC2 instance: i-0d0344f4c2750fbbb",
+        "causa": "At 2026-12-22T07:13:43Z a monitor alarm TargetTracking-na-u3-c50-a007-asg-et-r2-AlarmLow-144ddbc9-671f-48ec-9aea-e625134d420c in state ALARM triggered policy na-u3-c50-a007-pol-cpu-objetivo changing the desired capacity from 3 to 2.  At 2026-12-22T07:13:47Z an instance was taken out of service in response to a difference between desired and actual capacity, shrinking the capacity from 3 to 2.  At 2026-12-22T07:13:47Z instance i-0d0344f4c2750fbbb was selected for termination."
+    },
+    {
+        "inicio": "2026-12-22T06:52:49.092000+00:00",
+        "fin": "2026-12-22T06:55:56+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-0d0344f4c2750fbbb",
+        "causa": "At 2026-12-22T06:52:37Z a monitor alarm TargetTracking-na-u3-c50-a007-asg-et-r2-AlarmHigh-2431550a-0311-415d-9f54-684049b3f062 in state ALARM triggered policy na-u3-c50-a007-pol-cpu-objetivo changing the desired capacity from 2 to 3.  At 2026-12-22T06:52:47Z an instance was started in response to a difference between desired and actual capacity, increasing the capacity from 2 to 3."
+    },
+    {
+        "inicio": "2026-12-22T06:09:56.494000+00:00",
+        "fin": "2026-12-22T06:13:01+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-0ee368c3c4f2c0108",
+        "causa": "At 2026-12-22T06:09:52Z a user request created an AutoScalingGroup changing the desired capacity from 0 to 2.  At 2026-12-22T06:09:54Z an instance was started in response to a difference between desired and actual capacity, increasing the capacity from 0 to 2."
+    },
+    {
+        "inicio": "2026-12-22T06:09:56.375000+00:00",
+        "fin": "2026-12-22T06:13:01+00:00",
+        "estado": "Successful",
+        "descripcion": "Launching a new EC2 instance: i-0a26f3e58522f682c",
+        "causa": "At 2026-12-22T06:09:52Z a user request created an AutoScalingGroup changing the desired capacity from 0 to 2.  At 2026-12-22T06:09:54Z an instance was started in response to a difference between desired and actual capacity, increasing the capacity from 0 to 2."
+    }
+]
