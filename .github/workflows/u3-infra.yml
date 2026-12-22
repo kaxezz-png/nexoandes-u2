@@ -20,6 +20,11 @@ on:
         type: choice
         options: [plan, apply, destroy]
         default: plan
+      etapa:
+        description: "completa = valores del commit | apoyos = red, bucket y ASG en 0 (antes de cargar el token)"
+        type: choice
+        options: [completa, apoyos]
+        default: completa
 
 permissions:
   contents: read
@@ -104,14 +109,25 @@ jobs:
           if [ -f ~/.ssh/nexoandes_u2.pub ]; then export TF_VAR_azure_admin_ssh_public_key="$(cat ~/.ssh/nexoandes_u2.pub)"; fi
           MODO=""
           [ "${{ inputs.operacion }}" = "destroy" ] && MODO="-destroy"
-          terraform plan $MODO -out=tfplan -no-color | tee plan.txt
+          ETAPA=""
+          # Etapa de apoyos: el Portal necesita bucket y token antes de lanzar EC2.
+          [ "${{ inputs.etapa }}" = "apoyos" ] && ETAPA="-var=portal_enabled=false"
+          set -o pipefail
+          terraform plan $MODO $ETAPA -out=tfplan -no-color | tee plan.txt
           {
-            echo "## Plan (${{ inputs.operacion }}) - commit ${GITHUB_SHA::12}"
+            echo "## Plan (${{ inputs.operacion }}, etapa ${{ inputs.etapa }}) - commit ${GITHUB_SHA::12}"
             echo "Hora UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo '```'
             grep -E '^(Plan:|No changes|  # )' plan.txt || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Alcance del plan (solo AWS)
+        run: |
+          # La definicion Azure heredada se conserva en codigo y no se opera.
+          if grep -E '^  # .*azurerm_' plan.txt; then
+            echo "ERROR: el plan toca recursos Azure; corregir la separacion antes de autorizar"; exit 1
+          fi
+          echo "Alcance: 0 recursos Azure en el plan." | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: tfplan
@@ -179,7 +195,7 @@ jobs:
             echo "$o=$(terraform output -raw $o)" >> "$GITHUB_ENV"
           done
       - name: AWS - proveedor (ASG, politicas, alarmas, destinos) y HTTP /api/check
-        run: bash scripts/verificar_u3.sh "$aws_asg_name" "$aws_target_group_arn" "$aws_endpoint" "$aws_app_version" "$aws_portal_enabled" "$aws_coord_bucket" "$aws_coord_prefix"
+        run: bash scripts/verificar_u3.sh "$aws_asg_name" "$aws_target_group_arn" "$aws_endpoint" "$aws_app_version" "$aws_portal_enabled" "$aws_coord_bucket" "$aws_coord_prefix" "${GITHUB_SHA::12}"
       - name: AWS - consulta independiente de instancias por tag
         run: |
           aws ec2 describe-instances \
