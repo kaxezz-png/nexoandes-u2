@@ -24,7 +24,7 @@ variable "course" {
 }
 
 variable "app_version" {
-  description = "Version funcional del Portal U3."
+  description = "Version funcional del Portal."
   type        = string
 }
 
@@ -34,7 +34,7 @@ variable "build_ref" {
 }
 
 variable "portal_template_path" {
-  description = "Ruta de la plantilla user_data_u3.sh.tpl (artefacto docente sin modificar)."
+  description = "Ruta de la plantilla del paquete docente (U3 o ET, sin modificar)."
   type        = string
 }
 
@@ -72,7 +72,7 @@ variable "portal_enabled" {
 }
 
 variable "asg_name" {
-  description = "Nombre estable del ASG (tambien lo recibe el Portal)."
+  description = "Nombre del ASG, con la version como sufijo (tambien lo recibe el Portal)."
   type        = string
 }
 

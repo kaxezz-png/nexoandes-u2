@@ -1,4 +1,4 @@
-# Pipeline de infraestructura NexoAndes (heredado de U2, extendido en U3).
+# Pipeline de infraestructura NexoAndes (heredado de U2, extendido en U3 y en el Examen Transversal).
 # controles -> plan -> autorizacion (environment con revisor) -> apply -> verificacion
 #
 # Se ejecuta en un RUNNER AUTOALOJADO (el PC del alumno, Windows + Git Bash):
@@ -88,7 +88,9 @@ jobs:
           for f in templates/*.tpl; do
             if grep -q $'\r' "$f"; then echo "ERROR: $f tiene CRLF"; exit 1; fi
           done
-          echo "SHA-256 artefacto U3: $(sha256sum templates/user_data_u3.sh.tpl | cut -d' ' -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
+          for f in u3 et; do
+            echo "SHA-256 artefacto $f: $(sha256sum templates/user_data_$f.sh.tpl | cut -d' ' -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
 
   plan:
     name: 2. Plan
@@ -207,5 +209,5 @@ jobs:
           if [ "$azure_enabled" = "true" ]; then
             az vm list -o table
           else
-            echo "Azure no se despliega en U3 (azure_enabled = false): definicion heredada de U2 conservada en modules/portal_azure."
+            echo "Azure no se opera (azure_enabled = false): definicion heredada de U2 conservada en modules/portal_azure."
           fi

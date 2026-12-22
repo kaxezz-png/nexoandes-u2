@@ -5,7 +5,7 @@ output "identidad" {
   description = "Identidad configurada."
   value = {
     proyecto     = "NexoAndes"
-    fase         = "U3"
+    fase         = "ET"
     x            = var.x
     alumno       = local.student
     curso        = var.course
@@ -36,11 +36,11 @@ output "aws" {
 }
 
 output "monitoreo" {
-  description = "Panel, politicas y alarmas U3."
+  description = "Panel, politica y alarmas."
   value = {
     panel           = module.monitoreo_u3.dashboard_name
     panel_url       = "https://${var.aws_region}.console.aws.amazon.com/cloudwatch/home?region=${var.aws_region}#dashboards/dashboard/${module.monitoreo_u3.dashboard_name}"
-    politicas       = module.monitoreo_u3.policy_names
+    politica        = module.monitoreo_u3.policy
     alarmas         = module.monitoreo_u3.alarm_names
     eventos_asg_log = module.monitoreo_u3.events_log_group
   }
@@ -56,7 +56,7 @@ output "coordinacion" {
 }
 
 output "azure" {
-  description = "Contexto Azure heredado (vacio si no se despliega en U3)."
+  description = "Contexto Azure heredado (vacio si no se opera en el examen)."
   value = var.azure_enabled ? {
     location       = var.azure_location
     endpoint       = "http://${module.portal_azure[0].public_ip}"
@@ -64,7 +64,7 @@ output "azure" {
     vm_name        = module.portal_azure[0].vm_name
     } : {
     location       = var.azure_location
-    endpoint       = "no desplegado en U3 (definicion heredada conservada)"
+    endpoint       = "no desplegado (definicion heredada conservada)"
     resource_group = "-"
     vm_name        = "-"
   }
