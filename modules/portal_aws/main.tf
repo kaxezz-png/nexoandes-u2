@@ -23,9 +23,29 @@ locals {
   # y se uso un complemento de permisos (PR #14 y #15). El docente publico la
   # 0.1.2, que corrige los permisos en la propia plantilla y comprueba /health
   # antes de terminar el bootstrap; por eso el complemento se retiro.
-  portal_script = templatefile(var.portal_template_path, {
+  portal_docente = templatefile(var.portal_template_path, {
     portal_config_b64 = base64encode(jsonencode(local.portal_config))
   })
+
+  # Ajuste de permisos para el paquete ET 1.0.0, que no incluye la correccion
+  # de la 0.1.2: con `umask 027` el venv queda root:root 0750 y el usuario
+  # `nexoandes` no puede ejecutar Python (status=203/EXEC, comprobado por SSM en
+  # el primer intento). El archivo docente no se edita: al generar el user_data
+  # se agregan las MISMAS dos ordenes de la 0.1.2, despues de crear el venv. Si
+  # la plantilla ya las trae, no se agrega nada.
+  permisos_venv = <<-EOT
+    chgrp -R nexoandes /opt/nexoandes/venv
+    chmod -R g+rX /opt/nexoandes/venv
+  EOT
+  ancla_portal  = "cat >/opt/nexoandes/portal.py <<'PORTAL_PY'"
+  # Se decide leyendo el archivo, no el texto generado: asi se conoce en el plan.
+  plantilla       = file(var.portal_template_path)
+  requiere_ajuste = !strcontains(local.plantilla, local.permisos_venv)
+  portal_script = (
+    local.requiere_ajuste
+    ? replace(local.portal_docente, local.ancla_portal, "${local.permisos_venv}${local.ancla_portal}")
+    : local.portal_docente
+  )
 
   tags_u2 = merge(var.tags, { fase = "U2" })
   tags_u3 = merge(var.tags, { fase = "U3" })
@@ -281,6 +301,13 @@ resource "aws_launch_template" "portal" {
   network_interfaces {
     associate_public_ip_address = true
     security_groups             = [aws_security_group.ec2.id]
+  }
+
+  lifecycle {
+    precondition {
+      condition     = !local.requiere_ajuste || strcontains(local.plantilla, local.ancla_portal)
+      error_message = "El bootstrap no deja el venv accesible para el usuario nexoandes (status=203/EXEC)."
+    }
   }
 
   metadata_options {

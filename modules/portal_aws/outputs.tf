@@ -65,3 +65,8 @@ output "ami_id" {
 output "region" {
   value = data.aws_region.current.name
 }
+
+output "bootstrap_ajustado" {
+  description = "true si el user_data agrega los permisos del venv a la plantilla docente."
+  value       = local.requiere_ajuste
+}

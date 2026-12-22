@@ -30,10 +30,12 @@ locals {
   }
   paquete = local.paquetes[var.app_version]
 
-  # Nombre conocido antes de crear el ASG (entrada del Portal, sin ciclos). La
-  # version es la clave del reemplazo: al cambiar, Terraform crea el grupo
-  # nuevo, espera destinos saludables y recien entonces retira el anterior.
-  asg_name     = "${local.u3_prefix}-asg-${var.app_version}"
+  # Nombre conocido antes de crear el ASG (entrada del Portal, sin ciclos).
+  # Version y revision son la clave del reemplazo: al cambiar, Terraform crea el
+  # grupo nuevo, espera destinos saludables y recien entonces retira el
+  # anterior. La revision permite reintentar la misma version con un grupo
+  # nuevo cuando el intento previo fallo (dos ASG no pueden llamarse igual).
+  asg_name     = "${local.u3_prefix}-asg-${var.app_version}${var.asg_revision > 1 ? "-r${var.asg_revision}" : ""}"
   coord_bucket = "${local.u3_prefix}-coord-${var.coord_bucket_suffix}"
   coord_prefix = "${local.u3_prefix}/control"
 

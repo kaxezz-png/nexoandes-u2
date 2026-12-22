@@ -3,7 +3,11 @@
 
 # ---- Portal U3 ----
 app_version = "et" # Examen, paquete docente ET 1.0.0. Retorno: "v3" (paquete U3 0.1.2)
-aws_ami_id  = ""   # vacio = ultima Ubuntu 24.04; fijarla despues del primer despliegue
+
+# Revision 2: el primer intento fallo por permisos del venv (docs/bitacora_et.md).
+asg_revision = 2
+
+aws_ami_id = "" # vacio = ultima Ubuntu 24.04; fijarla despues del primer despliegue
 
 # Etapa 1: false (bucket listo, ASG en 0). Cargar el token y pasar a true (etapa 2).
 portal_enabled = true
