@@ -31,12 +31,12 @@ variable "build_ref" {
 }
 
 variable "app_version" {
-  description = "Version funcional del Portal en AWS (U3: v3, paquete 0.1.2). Azure conserva v1."
+  description = "Version funcional del Portal en AWS: v3 (partida, paquete U3) o et (examen, paquete ET). Azure conserva v1."
   type        = string
 
   validation {
-    condition     = can(regex("^v[0-9]+$", var.app_version))
-    error_message = "app_version debe tener el formato vN."
+    condition     = contains(["v3", "et"], var.app_version)
+    error_message = "app_version debe ser v3 (partida/retorno) o et (examen)."
   }
 }
 
@@ -161,49 +161,15 @@ variable "tg_unhealthy_threshold" {
 
 # ---------- AWS: politica de escalamiento ----------
 
-variable "cpu_high_threshold" {
-  description = "Umbral (%) de CPU promedio del ASG para aumentar."
+variable "cpu_target" {
+  description = "Objetivo (%) de CPU media del ASG para target tracking. El requerimiento del examen fija 40."
   type        = number
-  default     = 25
+  default     = 40
 
   validation {
-    condition     = var.cpu_high_threshold > 0 && var.cpu_high_threshold < 100
-    error_message = "cpu_high_threshold debe estar entre 0 y 100."
+    condition     = var.cpu_target > 0 && var.cpu_target < 100
+    error_message = "cpu_target debe estar entre 0 y 100."
   }
-}
-
-variable "cpu_high_periods" {
-  description = "Periodos de 60 s evaluados para aumentar."
-  type        = number
-  default     = 3
-}
-
-variable "cpu_high_datapoints" {
-  description = "Datapoints sobre el umbral requeridos para aumentar."
-  type        = number
-  default     = 2
-
-  validation {
-    condition     = var.cpu_high_datapoints >= 1 && var.cpu_high_datapoints <= var.cpu_high_periods
-    error_message = "cpu_high_datapoints debe estar entre 1 y cpu_high_periods."
-  }
-}
-
-variable "cpu_low_threshold" {
-  description = "Umbral (%) de CPU promedio del ASG para reducir."
-  type        = number
-  default     = 12
-
-  validation {
-    condition     = var.cpu_low_threshold < var.cpu_high_threshold
-    error_message = "El umbral de reduccion debe ser menor que el de aumento (evita oscilacion)."
-  }
-}
-
-variable "cpu_low_periods" {
-  description = "Periodos consecutivos de 60 s bajo el umbral para reducir."
-  type        = number
-  default     = 5
 }
 
 # ---------- AWS: Portal U3 ----------
@@ -215,24 +181,24 @@ variable "coord_bucket_suffix" {
 }
 
 variable "max_load_seconds" {
-  description = "Techo de duracion de una activacion de carga (5-300 s)."
+  description = "Techo de duracion de una activacion de carga (5-600 s). Con v3 se limita a 300."
   type        = number
-  default     = 300
+  default     = 600
 
   validation {
-    condition     = var.max_load_seconds >= 5 && var.max_load_seconds <= 300
-    error_message = "max_load_seconds debe estar entre 5 y 300."
+    condition     = var.max_load_seconds >= 5 && var.max_load_seconds <= 600
+    error_message = "max_load_seconds debe estar entre 5 y 600."
   }
 }
 
 variable "max_cpu_percent" {
-  description = "Techo de ocupacion nominal por proceso CPU (10-70)."
+  description = "Techo de ocupacion nominal por proceso CPU (10-90). Con v3 se limita a 70."
   type        = number
-  default     = 70
+  default     = 90
 
   validation {
-    condition     = var.max_cpu_percent >= 10 && var.max_cpu_percent <= 70
-    error_message = "max_cpu_percent debe estar entre 10 y 70."
+    condition     = var.max_cpu_percent >= 10 && var.max_cpu_percent <= 90
+    error_message = "max_cpu_percent debe estar entre 10 y 90."
   }
 }
 

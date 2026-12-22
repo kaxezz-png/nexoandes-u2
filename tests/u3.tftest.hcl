@@ -1,6 +1,6 @@
-# Pruebas IaC U3 (terraform test). Usan providers simulados: no requieren
+# Pruebas IaC U3 + Examen Transversal (terraform test). Usan providers simulados: no requieren
 # credenciales ni crean recursos. Comprueban decisiones de diseno declaradas
-# en docs/plan_u3.md antes de que el plan llegue a la nube.
+# en docs/plan_u3.md y docs/plan_et.md antes de que el plan llegue a la nube.
 
 mock_provider "aws" {
   override_data {
@@ -32,7 +32,7 @@ variables {
   x                  = 7
   course             = "c50"
   aws_region         = "us-east-1"
-  app_version        = "v3"
+  app_version        = "et"
   build_ref          = "test0000"
   allowed_http_cidrs = ["203.0.113.10/32"]
 }
@@ -77,12 +77,12 @@ run "etapa2_capacidad_y_remediacion" {
   }
 }
 
-run "nombres_estables_u3" {
+run "nombres_y_alcance" {
   command = plan
 
   assert {
-    condition     = module.portal_aws.asg_name == "na-u3-c50-a007-asg"
-    error_message = "El ASG debe tener nombre estable na-u3-cNN-aNNN-asg (entrada del Portal)."
+    condition     = module.portal_aws.asg_name == "na-u3-c50-a007-asg-et"
+    error_message = "El nombre del ASG debe terminar en la version desplegada (clave del reemplazo)."
   }
 
   assert {
@@ -92,7 +92,7 @@ run "nombres_estables_u3" {
 
   assert {
     condition     = output.azure.resource_group == "-"
-    error_message = "U3 no debe desplegar Azure (definicion conservada)."
+    error_message = "El examen no debe desplegar Azure (definicion conservada)."
   }
 }
 
@@ -128,4 +128,53 @@ run "rechaza_sin_margen_de_crecimiento" {
   }
 
   expect_failures = [var.aws_capacity_max]
+}
+
+# ---------- Requerimiento del examen ----------
+
+run "politica_target_tracking_cpu_40" {
+  command = plan
+
+  assert {
+    condition     = output.monitoreo.politica.tipo == "TargetTrackingScaling" && output.monitoreo.politica.objetivo == 40
+    error_message = "La politica debe ser target tracking con objetivo de 40 %."
+  }
+
+  assert {
+    condition     = output.monitoreo.politica.metrica == "ASGAverageCPUUtilization" && output.monitoreo.politica.reduce_auto
+    error_message = "La politica debe usar la CPU media del grupo y permitir la reduccion automatica."
+  }
+
+  assert {
+    condition     = output.monitoreo.politica.asg == "na-u3-c50-a007-asg-et"
+    error_message = "La politica debe controlar el ASG de la version nueva."
+  }
+}
+
+run "retorno_a_v3_disponible" {
+  command = plan
+
+  variables {
+    app_version = "v3"
+  }
+
+  assert {
+    condition     = module.portal_aws.asg_name == "na-u3-c50-a007-asg-v3"
+    error_message = "El retorno debe crear su propio grupo (blue-green en sentido inverso)."
+  }
+
+  assert {
+    condition     = local.paquete.plantilla == "user_data_u3.sh.tpl" && local.paquete.carga_s == 300 && local.paquete.cpu == 70
+    error_message = "El retorno debe usar el paquete U3 y sus techos."
+  }
+}
+
+run "rechaza_version_desconocida" {
+  command = plan
+
+  variables {
+    app_version = "ET2"
+  }
+
+  expect_failures = [var.app_version]
 }

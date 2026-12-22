@@ -4,8 +4,10 @@
 #   VPC, subredes A/B, IGW, tabla de rutas, SG del ALB y de EC2, ALB,
 #   listener y target group. U3 solo cambia la ruta de salud del target
 #   group a /health (exigida por el Portal U3).
-# Recursos NUEVOS de U3 (nombre na-u3-* y tag fase=U3):
-#   Launch Template del Portal U3 y ASG con nombre estable.
+# Recurso HEREDADO de U3 (nombre na-u3-* y tag fase=U3):
+#   Launch Template: recibe una version nueva con cada cambio del Portal.
+# Recurso REEMPLAZADO en el examen (tag fase=ET):
+#   ASG del Portal e instancias, uno por version funcional.
 
 locals {
   vpc_cidr = "10.${var.x}.0.0/16"
@@ -27,6 +29,7 @@ locals {
 
   tags_u2 = merge(var.tags, { fase = "U2" })
   tags_u3 = merge(var.tags, { fase = "U3" })
+  tags_et = merge(var.tags, { fase = "ET" })
 
   # Capacidad efectiva. Etapa 1 (portal_enabled = false): todo en 0, para
   # preparar bucket y token antes de lanzar instancias (README del Portal U3).
@@ -256,7 +259,7 @@ resource "aws_lb_listener" "http" {
 resource "aws_launch_template" "portal" {
   #checkov:skip=CKV_AWS_88:IP publica para la salida del bootstrap sin NAT; el SG solo admite entrada desde el ALB.
   name                   = "${var.u3_prefix}-lt"
-  description            = "Portal U3 ${var.app_version} build ${var.build_ref}"
+  description            = "Portal ${var.app_version} build ${var.build_ref}"
   image_id               = local.ami_id
   instance_type          = var.instance_type
   update_default_version = true
@@ -269,8 +272,8 @@ resource "aws_launch_template" "portal" {
     name = var.instance_profile_name
   }
 
-  # Monitoreo detallado: CPUUtilization cada 60 s (basico = 300 s). Sin el,
-  # la carga maxima del paquete (300 s) no alcanza para evaluar la alarma.
+  # Monitoreo detallado: CPUUtilization cada 60 s (basico = 300 s). Es el
+  # periodo efectivo de la CPU media que usa target tracking.
   monitoring {
     enabled = true
   }
@@ -289,7 +292,7 @@ resource "aws_launch_template" "portal" {
   tag_specifications {
     resource_type = "instance"
     # default_tags del provider no llegan a las instancias que lanza el ASG.
-    tags = merge(local.tags_u3, {
+    tags = merge(local.tags_et, {
       Name           = "${var.u3_prefix}-ec2"
       portal_version = var.app_version
       build_ref      = var.build_ref
@@ -298,14 +301,18 @@ resource "aws_launch_template" "portal" {
 
   tag_specifications {
     resource_type = "volume"
-    tags          = merge(local.tags_u3, { Name = "${var.u3_prefix}-ec2-vol" })
+    tags          = merge(local.tags_et, { Name = "${var.u3_prefix}-ec2-vol" })
   }
 
   tags = merge(local.tags_u3, { Name = "${var.u3_prefix}-lt" })
 }
 
-# ASG con NOMBRE ESTABLE (el Portal lo recibe como parametro; en U2 el nombre
-# cambiaba con cada version del Launch Template por el blue-green).
+# ASG VERSIONADO (blue-green heredado de U2). El nombre incluye app_version y
+# llega como entrada, asi el Portal lo recibe sin crear un ciclo. Al cambiar la
+# version: 1) se crea el grupo nuevo con la plantilla nueva; 2) Terraform espera
+# min_elb_capacity destinos saludables; 3) se retira el grupo anterior. Si el
+# paso 2 falla, el grupo anterior sigue atendiendo. Instance Refresh no se usa:
+# la SCP del Learner Lab deniega StartInstanceRefresh.
 #
 # Division de responsabilidades:
 #   Terraform administra: min, max, plantilla, salud, gracia, metricas, politica de mantenimiento.
@@ -350,7 +357,8 @@ resource "aws_autoscaling_group" "portal" {
   }
 
   lifecycle {
-    ignore_changes = [desired_capacity]
+    create_before_destroy = true
+    ignore_changes        = [desired_capacity]
 
     precondition {
       condition     = var.capacity_min <= var.capacity_initial && var.capacity_initial < var.capacity_max
@@ -359,7 +367,7 @@ resource "aws_autoscaling_group" "portal" {
   }
 
   dynamic "tag" {
-    for_each = merge(local.tags_u3, { Name = var.asg_name })
+    for_each = merge(local.tags_et, { Name = var.asg_name })
     content {
       key                 = tag.key
       value               = tag.value

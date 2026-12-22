@@ -34,32 +34,12 @@ variable "capacity_max" {
 }
 
 variable "instance_warmup" {
-  description = "Calentamiento (s) declarado en las politicas."
+  description = "Calentamiento (s) declarado en la politica."
   type        = number
 }
 
-variable "cpu_high_threshold" {
-  description = "Umbral (%) de CPU promedio para aumentar."
-  type        = number
-}
-
-variable "cpu_high_periods" {
-  description = "Periodos de 60 s evaluados para aumentar."
-  type        = number
-}
-
-variable "cpu_high_datapoints" {
-  description = "Datapoints sobre el umbral (de cpu_high_periods) para aumentar."
-  type        = number
-}
-
-variable "cpu_low_threshold" {
-  description = "Umbral (%) de CPU promedio para reducir."
-  type        = number
-}
-
-variable "cpu_low_periods" {
-  description = "Periodos consecutivos de 60 s bajo el umbral para reducir."
+variable "cpu_target" {
+  description = "Objetivo (%) de CPU media del ASG para target tracking."
   type        = number
 }
 

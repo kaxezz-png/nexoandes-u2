@@ -1,8 +1,8 @@
-# Orquestacion NexoAndes (U2 heredada + U3).
+# Orquestacion NexoAndes (U2 y U3 heredadas + Examen Transversal).
 # Un root module compone:
-#   - portal_aws       (heredado U2, extendido en U3: Portal U3, ASG estable, salud ELB)
-#   - coordinacion_u3  (nuevo: bucket S3 privado de coordinacion del Portal)
-#   - monitoreo_u3     (nuevo: politicas, alarmas, eventos y panel CloudWatch)
+#   - portal_aws       (heredado U2, extendido en U3; ET: reemplazo blue-green por version)
+#   - coordinacion_u3  (heredado U3: bucket S3 privado de coordinacion del Portal)
+#   - monitoreo_u3     (heredado U3; ET: target tracking de CPU media, eventos y panel)
 #   - portal_azure     (heredado U2: definicion conservada; se despliega solo si azure_enabled = true)
 
 locals {
@@ -21,8 +21,19 @@ locals {
   aws_tags = merge(local.common_tags, { proveedor = "aws" })
   u3_tags  = merge(local.aws_tags, { fase = "U3" })
 
-  # Nombres estables U3 (entradas del Portal; evitan ciclos de dependencia).
-  asg_name     = "${local.u3_prefix}-asg"
+  # Paquete docente que corresponde a cada version funcional del Portal.
+  # app_version decide plantilla, techos del generador y nombre del ASG: para
+  # volver a la version anterior basta con cambiar esa linea en u3.auto.tfvars.
+  paquetes = {
+    v3 = { plantilla = "user_data_u3.sh.tpl", carga_s = 300, cpu = 70 }
+    et = { plantilla = "user_data_et.sh.tpl", carga_s = 600, cpu = 90 }
+  }
+  paquete = local.paquetes[var.app_version]
+
+  # Nombre conocido antes de crear el ASG (entrada del Portal, sin ciclos). La
+  # version es la clave del reemplazo: al cambiar, Terraform crea el grupo
+  # nuevo, espera destinos saludables y recien entonces retira el anterior.
+  asg_name     = "${local.u3_prefix}-asg-${var.app_version}"
   coord_bucket = "${local.u3_prefix}-coord-${var.coord_bucket_suffix}"
   coord_prefix = "${local.u3_prefix}/control"
 
@@ -57,7 +68,7 @@ module "portal_aws" {
   course                = var.course
   app_version           = var.app_version
   build_ref             = var.build_ref
-  portal_template_path  = "${path.root}/templates/user_data_u3.sh.tpl"
+  portal_template_path  = "${path.root}/templates/${local.paquete.plantilla}"
   instance_profile_name = var.aws_instance_profile
   instance_type         = var.aws_instance_type
   ami_id                = var.aws_ami_id
@@ -79,8 +90,8 @@ module "portal_aws" {
   coord_bucket        = module.coordinacion_u3.bucket_name
   coord_prefix        = local.coord_prefix
   replacement_reserve = var.replacement_reserve
-  max_load_seconds    = var.max_load_seconds
-  max_cpu_percent     = var.max_cpu_percent
+  max_load_seconds    = min(var.max_load_seconds, local.paquete.carga_s)
+  max_cpu_percent     = min(var.max_cpu_percent, local.paquete.cpu)
   max_workers         = var.max_workers
 }
 
@@ -95,17 +106,13 @@ module "monitoreo_u3" {
   capacity_min            = var.aws_capacity_min
   capacity_max            = var.aws_capacity_max
   instance_warmup         = var.instance_warmup
-  cpu_high_threshold      = var.cpu_high_threshold
-  cpu_high_periods        = var.cpu_high_periods
-  cpu_high_datapoints     = var.cpu_high_datapoints
-  cpu_low_threshold       = var.cpu_low_threshold
-  cpu_low_periods         = var.cpu_low_periods
+  cpu_target              = var.cpu_target
   asg_events_enabled      = var.asg_events_enabled
   tags                    = local.u3_tags
 }
 
-# Azure: definicion heredada de U2, sin cambios funcionales. U3 no exige
-# volver a desplegarla; azure_enabled = false evita crearla y no requiere
+# Azure: definicion heredada de U2, sin cambios funcionales. El examen
+# no la despliega ni la consulta; azure_enabled = false evita crearla y no requiere
 # la clave SSH en el pipeline.
 module "portal_azure" {
   source = "./modules/portal_azure"

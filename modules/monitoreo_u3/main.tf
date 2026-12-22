@@ -1,89 +1,38 @@
-# Monitoreo, decisiones por politica y panel del Portal U3.
+# Monitoreo, politica de escalamiento y panel del Portal.
 #
-# Senales (ver docs/plan_u3.md, E01):
-#   Demanda  -> CPUUtilization promedio del ASG (AWS/EC2, 60 s, monitoreo detallado)
-#               ACCION AUTOMATICA: politicas de escalamiento por pasos (+1 / -1).
+# Senales (ver docs/plan_et.md):
+#   Demanda  -> CPU media del ASG (ASGAverageCPUUtilization, 60 s con monitoreo detallado)
+#               ACCION AUTOMATICA: politica target tracking, objetivo var.cpu_target.
 #   Salud    -> salud ELB del target group (/health)
 #               ACCION AUTOMATICA: la ejecuta el ASG (health_check_type = ELB), no una alarma.
 #               ALARMA INFORMATIVA: UnHealthyHostCount >= 1 (sin acciones).
 #   Funcion  -> GET /api/check desde el observador independiente (fuera de AWS).
 #
-# Se usa escalamiento por pasos (step scaling) en vez de target tracking:
-# target tracking crea alarmas de 3 periodos para subir y 15 para bajar; con
-# la activacion maxima del paquete (300 s) y la sesion del laboratorio, la
-# reduccion tardaria demasiado. Las alarmas propias permiten declarar periodo,
-# datapoints y umbral exactos.
+# El requerimiento del examen reemplaza el escalamiento por pasos de U3 por
+# target tracking. Las alarmas de aumento y reduccion las crea y administra AWS
+# (TargetTracking-<ASG>-AlarmHigh/AlarmLow-*): no se declaran ni se editan aqui.
 
 locals {
-  cpu_dim = { AutoScalingGroupName = var.asg_name }
   tg_dims = { TargetGroup = var.target_group_arn_suffix, LoadBalancer = var.alb_arn_suffix }
   log_grp = "/aws/events/${var.u3_prefix}-asg-eventos"
 }
 
-# ---------------- Politicas (controlador de escalamiento) ----------------
+# ---------------- Politica (controlador de escalamiento) ----------------
 
-resource "aws_autoscaling_policy" "aumentar" {
-  name                      = "${var.u3_prefix}-pol-aumentar"
+resource "aws_autoscaling_policy" "cpu_objetivo" {
+  name                      = "${var.u3_prefix}-pol-cpu-objetivo"
   autoscaling_group_name    = var.asg_name
-  policy_type               = "StepScaling"
-  adjustment_type           = "ChangeInCapacity"
-  metric_aggregation_type   = "Average"
+  policy_type               = "TargetTrackingScaling"
   estimated_instance_warmup = var.instance_warmup
 
-  step_adjustment {
-    scaling_adjustment          = 1
-    metric_interval_lower_bound = 0
+  target_tracking_configuration {
+    target_value     = var.cpu_target
+    disable_scale_in = false # el retorno a la base tambien es automatico
+
+    predefined_metric_specification {
+      predefined_metric_type = "ASGAverageCPUUtilization"
+    }
   }
-}
-
-resource "aws_autoscaling_policy" "reducir" {
-  name                      = "${var.u3_prefix}-pol-reducir"
-  autoscaling_group_name    = var.asg_name
-  policy_type               = "StepScaling"
-  adjustment_type           = "ChangeInCapacity"
-  metric_aggregation_type   = "Average"
-  estimated_instance_warmup = var.instance_warmup
-
-  step_adjustment {
-    scaling_adjustment          = -1
-    metric_interval_upper_bound = 0
-  }
-}
-
-# ---------------- Alarmas con accion automatica ----------------
-
-resource "aws_cloudwatch_metric_alarm" "cpu_alta" {
-  alarm_name          = "${var.u3_prefix}-alarma-cpu-alta"
-  alarm_description   = "ACCION: CPU promedio del ASG >= ${var.cpu_high_threshold}% en ${var.cpu_high_datapoints} de ${var.cpu_high_periods} periodos de 60 s -> politica aumentar (+1)."
-  namespace           = "AWS/EC2"
-  metric_name         = "CPUUtilization"
-  dimensions          = local.cpu_dim
-  statistic           = "Average"
-  period              = 60
-  evaluation_periods  = var.cpu_high_periods
-  datapoints_to_alarm = var.cpu_high_datapoints
-  threshold           = var.cpu_high_threshold
-  comparison_operator = "GreaterThanOrEqualToThreshold"
-  treat_missing_data  = "missing" # ausencia de datos no es CPU baja
-  alarm_actions       = [aws_autoscaling_policy.aumentar.arn]
-  tags                = var.tags
-}
-
-resource "aws_cloudwatch_metric_alarm" "cpu_baja" {
-  alarm_name          = "${var.u3_prefix}-alarma-cpu-baja"
-  alarm_description   = "ACCION: CPU promedio del ASG < ${var.cpu_low_threshold}% en ${var.cpu_low_periods} periodos de 60 s -> politica reducir (-1), sin bajar del minimo."
-  namespace           = "AWS/EC2"
-  metric_name         = "CPUUtilization"
-  dimensions          = local.cpu_dim
-  statistic           = "Average"
-  period              = 60
-  evaluation_periods  = var.cpu_low_periods
-  datapoints_to_alarm = var.cpu_low_periods
-  threshold           = var.cpu_low_threshold
-  comparison_operator = "LessThanThreshold"
-  treat_missing_data  = "missing"
-  alarm_actions       = [aws_autoscaling_policy.reducir.arn]
-  tags                = var.tags
 }
 
 # ---------------- Alarma informativa (sin acciones) ----------------
@@ -164,8 +113,8 @@ resource "aws_cloudwatch_dashboard" "panel" {
         type = "text", x = 0, y = 0, width = 24, height = 3
         properties = {
           markdown = join("\n", [
-            "## NexoAndes U3 · Portal Operacional · ${var.asg_name}",
-            "Fuentes: **AWS/EC2** (CPU, monitoreo detallado 60 s), **AWS/AutoScaling** (capacidad, 1 min), **AWS/ApplicationELB** (salud y solicitudes, 60 s), alarmas y eventos del ASG. Escalamiento: CPU >= ${var.cpu_high_threshold}% (${var.cpu_high_datapoints} de ${var.cpu_high_periods} min) -> +1; CPU < ${var.cpu_low_threshold}% (${var.cpu_low_periods} min) -> -1. Capacidad min ${var.capacity_min} / max ${var.capacity_max}.",
+            "## NexoAndes · Portal Operacional · ${var.asg_name}",
+            "Fuentes: **AWS/EC2** (CPU, monitoreo detallado 60 s), **AWS/AutoScaling** (capacidad, 1 min), **AWS/ApplicationELB** (salud y solicitudes, 60 s), alarmas y eventos del ASG. Escalamiento: target tracking, CPU media objetivo ${var.cpu_target}% (alarmas administradas por AWS), calentamiento ${var.instance_warmup} s. Capacidad min ${var.capacity_min} / max ${var.capacity_max}.",
             "La hora de la ultima muestra se ve al pasar el cursor por cada grafico. **Un hueco en la linea es ausencia de datos: no equivale a 0 ni a estado saludable.**",
           ])
         }
@@ -185,8 +134,7 @@ resource "aws_cloudwatch_dashboard" "panel" {
           yAxis = { left = { min = 0, max = 100 } }
           annotations = {
             horizontal = [
-              { label = "Umbral aumento", value = var.cpu_high_threshold },
-              { label = "Umbral reduccion", value = var.cpu_low_threshold },
+              { label = "Objetivo de la politica", value = var.cpu_target },
             ]
           }
         }
@@ -242,10 +190,8 @@ resource "aws_cloudwatch_dashboard" "panel" {
       {
         type = "alarm", x = 0, y = 16, width = 24, height = 3
         properties = {
-          title = "Estado de alarmas (accion automatica e informativa)"
+          title = "Alarma informativa: destino no saludable (el reemplazo lo ejecuta el ASG)"
           alarms = [
-            aws_cloudwatch_metric_alarm.cpu_alta.arn,
-            aws_cloudwatch_metric_alarm.cpu_baja.arn,
             aws_cloudwatch_metric_alarm.destinos_no_saludables.arn,
           ]
         }
